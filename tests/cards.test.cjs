@@ -106,17 +106,23 @@ test('zero and missing temperatures, unavailable efficiency and bypass do not sh
   assert.equal(root.getElementById('eff').textContent,'bypass');
 });
 
-test('outside and home keep distinct colours in winter and summer; missing readings are neutral', () => {
+test('flow gradients follow sensor temperatures and use neutral colour for missing readings', () => {
   const {card,root,hass}=setup();
   for(const id of ['tO','tX']) assert.equal(root.getElementById(id).classList.contains('outdoor-side'),true);
   for(const id of ['tI','tS']) assert.equal(root.getElementById(id).classList.contains('home-side'),true);
   assert.equal(root.querySelector('.sides .outdoor-side').textContent,'Na zewnątrz');
   assert.equal(root.querySelector('.sides .home-side').textContent,'W domu');
-  assert.equal(root.getElementById('gS0').getAttribute('stop-color'),'var(--wc-outdoor)');
-  assert.equal(root.getElementById('gS1').getAttribute('stop-color'),'var(--wc-home)');
+  assert.equal(root.getElementById('gS0').getAttribute('stop-color'),'rgb(105,172,83)');
+  for (const suffix of ['O','I','X','S']) {
+    const reading = root.getElementById('t' + suffix);
+    assert.match(reading.style.fill, /color-mix/);
+    assert.equal(root.getElementById('label' + suffix).style.fill, reading.style.fill);
+  }
+  assert.equal(root.getElementById('labelExtra').style.color, root.getElementById('tExtra').style.color);
+  assert.equal(root.getElementById('gS1').getAttribute('stop-color'),'rgb(255,206,97)');
   card.hass={...hass,states:{...hass.states,'sensor.renamed_outdoor_temperature':{state:'35',attributes:{}}}};
-  assert.equal(root.getElementById('gS0').getAttribute('stop-color'),'var(--wc-outdoor)');
-  assert.equal(root.getElementById('gE0').getAttribute('stop-color'),'var(--wc-home)');
+  assert.equal(root.getElementById('gS0').getAttribute('stop-color'),'rgb(157,25,38)');
+  assert.equal(root.getElementById('gE0').getAttribute('stop-color'),'rgb(255,205,95)');
   card.hass={...hass,states:{...hass.states,'sensor.renamed_outdoor_temperature':{state:'unavailable',attributes:{}}}};
   assert.equal(root.getElementById('gS0').getAttribute('stop-color'),'var(--wc-soft)');
   assert.equal(root.getElementById('tO').textContent,'—');

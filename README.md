@@ -111,6 +111,12 @@ first form, or later **Reconfigure register addresses and names** under **Config
 address and name can be changed. Only values that differ from the defaults are stored, so
 untouched registers keep following the built-in map when a release corrects it.
 
+## 4.0.8
+
+The airflow duct ends, temperature readings and their labels now use the same
+IMGW map palette as PlumBox. The daily timeline and weekly schedule use that
+palette for the target temperature of each period.
+
 ## 4.0.7
 
 The outside/intake/exhaust side now uses cyan (`#49c9eb`) and the home/extract/supply

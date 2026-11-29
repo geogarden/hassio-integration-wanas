@@ -14,7 +14,7 @@
  * restart the airflow animation each time.
  */
 
-const VERSION = "4.0.7";
+const VERSION = "4.0.8";
 const ROMAN = ["0", "I", "II", "III"];
 const DAY_KEYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
@@ -35,7 +35,7 @@ const TEXT = {
       fireplace_switch: "Kominek", party_switch: "Impreza", vacation_switch: "Urlop" },
     dayShort: ["pon", "wt", "śr", "czw", "pt", "sob", "nie"],
     dayLong: ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"],
-    from: "od", to: "do", speed: "bieg", temp: "temp.", applyAlso: "Zastosuj też do:", tempColorHelp: "Kolor = temperatura · wysokość = bieg",
+    from: "od", to: "do", speed: "bieg", temp: "temp.", applyAlso: "Zastosuj też do:", tempColorHelp: "Kolor = temperatura (IMGW) · wysokość = bieg",
     undo: "Cofnij zmiany", save: (n, d) => (n > 1 ? `Zapisz ${n} dni` : `Zapisz ${d}`),
     saved: (d) => `Zapisano: ${d}`, week: "Tydzień", reading: "Odczyt harmonogramu…",
     readFromUnit: "odczytaj z urządzenia", readFailed: "Nie udało się odczytać harmonogramu",
@@ -60,7 +60,7 @@ const TEXT = {
       fireplace_switch: "Fireplace", party_switch: "Party", vacation_switch: "Vacation" },
     dayShort: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
     dayLong: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-    from: "from", to: "until", speed: "speed", temp: "temp.", applyAlso: "Also apply to:", tempColorHelp: "Colour = temperature · height = speed",
+    from: "from", to: "until", speed: "speed", temp: "temp.", applyAlso: "Also apply to:", tempColorHelp: "Colour = temperature (IMGW) · height = speed",
     undo: "Undo", save: (n, d) => (n > 1 ? `Save ${n} days` : `Save ${d}`),
     saved: (d) => `Saved: ${d}`, week: "Week", reading: "Reading the schedule…",
     readFromUnit: "read from unit", readFailed: "Could not read the schedule",
@@ -94,6 +94,26 @@ const SCHEDULE_DEFAULTS = {
 const opt = (config, defaults, key) => (config && config[key] !== undefined ? config[key] : defaults[key]);
 // Stand-in for elements a configuration left out, so updates need no null checks.
 const NOWHERE = () => document.createElement("span");
+
+// The same IMGW map palette as in PlumBox, sampled every 5 °C from −40 to 45 °C.
+const IMGW_TEMPERATURE_COLORS = [
+    [240, 240, 240], [98, 98, 98], [72, 34, 43],
+    [112, 50, 70], [70, 20, 83], [57, 60, 145],
+    [129, 112, 221], [231, 161, 234], [158, 162, 155],
+    [56, 133, 66], [108, 174, 84], [181, 214, 120],
+    [255, 241, 141], [255, 174, 56], [237, 74, 23],
+    [157, 25, 38], [244, 175, 234], [250, 246, 250]
+  ];
+function temperatureColor(temperature) {
+  if (!Number.isFinite(temperature)) return "var(--wc-soft)";
+  const last = IMGW_TEMPERATURE_COLORS.length - 1;
+  const position = Math.max(0, Math.min(last, (temperature + 40) / 5));
+  const index = Math.floor(position);
+  const low = IMGW_TEMPERATURE_COLORS[index];
+  const high = IMGW_TEMPERATURE_COLORS[Math.min(index + 1, last)];
+  const color = low.map((channel, i) => Math.round(channel + (high[i] - channel) * (position - index)));
+  return `rgb(${color.join(",")})`;
+}
 
 const SHARED_CSS = `
   :host { --wc-font: Arial, Helvetica, sans-serif; font-family: var(--wc-font);
@@ -356,11 +376,11 @@ class WanasCard extends HTMLElement {
         <text id="effP" class="eff-power" x="320" y="172" text-anchor="middle">${t.efficiency}</text>
         <g transform="translate(140 94)"><g class="fan" id="f1"><circle r="13" fill="var(--card-background-color)" stroke="var(--wc-soft)"/><path d="M0 -9 C4 -6 4 -2 0 0 C-4 2 -4 6 0 9 M-9 0 C-6 -4 -2 -4 0 0 C2 4 6 4 9 0" stroke="var(--primary-text-color)" stroke-width="1.6" fill="none"/></g></g>
         <g transform="translate(500 94)"><g class="fan" id="f2"><circle r="13" fill="var(--card-background-color)" stroke="var(--wc-soft)"/><path d="M0 -9 C4 -6 4 -2 0 0 C-4 2 -4 6 0 9 M-9 0 C-6 -4 -2 -4 0 0 C2 4 6 4 9 0" stroke="var(--primary-text-color)" stroke-width="1.6" fill="none"/></g></g>
-        <text class="t outdoor-side" id="tO" x="30" y="40" data-k="outdoor_temperature"></text><text class="lbl outdoor-side" x="30" y="68">${t.intake}</text>
-        <text class="t home-side" id="tI" x="610" y="40" text-anchor="end" data-k="indoor_temperature"></text><text class="lbl home-side" x="610" y="68" text-anchor="end">${t.extract}</text>
-        <text class="t outdoor-side" id="tX" x="30" y="254" data-k="exhaust_temperature"></text><text class="lbl outdoor-side" x="30" y="283">${t.exhaust}</text>
-        <text class="t home-side" id="tS" x="610" y="254" text-anchor="end" data-k="supply_temperature"></text><text class="lbl home-side" x="610" y="283" text-anchor="end">${t.supply}</text>
-      </svg><div class="extra"><span>${t.extraProbe}</span><strong id="tExtra" data-k="current_temperature"></strong></div>` : ""}
+        <text class="t outdoor-side" id="tO" x="30" y="40" data-k="outdoor_temperature"></text><text id="labelO" class="lbl outdoor-side" x="30" y="68">${t.intake}</text>
+        <text class="t home-side" id="tI" x="610" y="40" text-anchor="end" data-k="indoor_temperature"></text><text id="labelI" class="lbl home-side" x="610" y="68" text-anchor="end">${t.extract}</text>
+        <text class="t outdoor-side" id="tX" x="30" y="254" data-k="exhaust_temperature"></text><text id="labelX" class="lbl outdoor-side" x="30" y="283">${t.exhaust}</text>
+        <text class="t home-side" id="tS" x="610" y="254" text-anchor="end" data-k="supply_temperature"></text><text id="labelS" class="lbl home-side" x="610" y="283" text-anchor="end">${t.supply}</text>
+      </svg><div class="extra"><span id="labelExtra">${t.extraProbe}</span><strong id="tExtra" data-k="current_temperature"></strong></div>` : ""}
       ${o("show_readouts") && readouts ? `<div class="ro">${readouts}</div>` : ""}
       <div class="ov" id="ov" hidden><span class="tag" id="ovTag"></span><span id="ovText"></span></div>
       ${o("show_modules") ? `<div class="function-summary" id="modsSummaryBox"><div class="label">${t.modules}</div><div class="chips" id="modsSummary"></div></div>` : ""}
@@ -478,13 +498,19 @@ class WanasCard extends HTMLElement {
       return;
     }
 
-    $("tO").textContent = fmtTemp(out); $("tX").textContent = fmtTemp(exh);
-    $("tS").textContent = fmtTemp(sup); $("tI").textContent = fmtTemp(ind);
-    $("tExtra").textContent = fmtTemp(s("current_temperature"));
-    // Stable zone identity, matching the preview even when outside is warmer in summer.
-    const sideColor = (value, side) => value == null ? "var(--wc-soft)" : `var(--wc-${side})`;
-    $("gS0").setAttribute("stop-color", sideColor(out, "outdoor")); $("gS1").setAttribute("stop-color", sideColor(sup, "home"));
-    $("gE0").setAttribute("stop-color", sideColor(ind, "home")); $("gE1").setAttribute("stop-color", sideColor(exh, "outdoor"));
+    for (const [reading, stop, value] of [["tO", "gS0", out], ["tX", "gE1", exh], ["tS", "gS1", sup], ["tI", "gE0", ind]]) {
+      const color = temperatureColor(value);
+      $(reading).textContent = fmtTemp(value);
+      const textColor = `color-mix(in srgb, ${color} 65%, var(--primary-text-color))`;
+      $(reading).style.fill = textColor;
+      $(`label${reading.slice(1)}`).style.fill = textColor;
+      $(stop).setAttribute("stop-color", color);
+    }
+    const extra = s("current_temperature");
+    $("tExtra").textContent = fmtTemp(extra);
+    const extraColor = `color-mix(in srgb, ${temperatureColor(extra)} 65%, var(--primary-text-color))`;
+    $("tExtra").style.color = extraColor;
+    $("labelExtra").style.color = extraColor;
     $("eff").textContent = effTxt;
     $("effP").textContent = bypass ? t.bypass : t.efficiency;
     const gain = recState?.attributes?.temperature_gain;
@@ -661,16 +687,6 @@ class WanasScheduleCard extends HTMLElement {
       root.innerHTML = `<style>${SHARED_CSS}</style><ha-card><div class="empty">${t.noDevice}</div></ha-card>`;
       return;
     }
-    // Stała skala temperatur: jednakowa wartość ma ten sam kolor w całym tygodniu.
-    const tempColor = (value) => {
-      if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return "var(--wc-track)";
-      const stops = [[10, [79, 101, 178]], [20, [60, 148, 228]], [21, [47, 185, 144]], [22, [245, 166, 72]], [30, [221, 78, 81]]];
-      const temp = Math.max(10, Math.min(30, Number(value)));
-      const next = stops.findIndex(([threshold]) => threshold >= temp);
-      if (next <= 0) return `rgb(${stops[0][1].join(",")})`;
-      const [lo, a] = stops[next - 1], [hi, b] = stops[next], f = (temp - lo) / (hi - lo);
-      return `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * f)).join(",")})`;
-    };
     const today = (new Date().getDay() + 6) % 7;
     const d = this._week?.[this._day];
     const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
@@ -687,7 +703,7 @@ class WanasScheduleCard extends HTMLElement {
         return `<div class="seg ${i === this._sel ? "sel" : ""}" data-sel="${i}" style="width:${(b - a) / 14.4}%"
           title="${t.period} ${i + 1}: ${hm(a)}–${hm(b)}, ${ROMAN[d.speed[i]]}, ${d.temp[i]}°">
           <span class="tp" style="bottom:calc(${hgt}% + 3px)">${d.temp[i]}°</span>
-          <div class="bar" style="height:${hgt}%; background:${tempColor(d.temp[i])}"></div></div>`;
+          <div class="bar" style="height:${hgt}%; background:${temperatureColor(d.temp[i])}"></div></div>`;
       }).join("");
       const rows = [0, 1, 2, 3, 4].map((i) => {
         const [a, b] = this._bounds(d, i);
@@ -703,7 +719,7 @@ class WanasScheduleCard extends HTMLElement {
       const also = [0, 1, 2, 3, 4, 5, 6].filter((i) => i !== this._day)
         .map((i) => `<button class="mini ${this._also.has(i) ? "on" : ""}" data-also="${i}" title="${t.dayLong[i]}">${t.dayShort[i]}</button>`).join("");
       const week = this._week.map((wd, i) => {
-        const parts = wd ? [0, 1, 2, 3, 4].map((p) => { const [a, b] = this._bounds(wd, p); return `<i title="${hm(a)}–${hm(b)} · ${ROMAN[wd.speed[p]]} · ${wd.temp[p]}°" style="width:${(b - a) / 14.4}%; background:${tempColor(wd.temp[p])}"></i>`; }).join("") : "";
+        const parts = wd ? [0, 1, 2, 3, 4].map((p) => { const [a, b] = this._bounds(wd, p); return `<i title="${hm(a)}–${hm(b)} · ${ROMAN[wd.speed[p]]} · ${wd.temp[p]}°" style="width:${(b - a) / 14.4}%; background:${temperatureColor(wd.temp[p])}"></i>`; }).join("") : "";
         return `<div class="wk ${i === this._day ? "on" : ""}" data-day="${i}"><span>${t.dayShort[i]}</span><span class="ws">${parts}</span></div>`;
       }).join("");
       const changed = this._dirty(this._day) || this._also.size > 0;
