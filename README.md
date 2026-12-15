@@ -63,13 +63,15 @@ one carries extra features (heat recovery sensors, a clock-sync button, writable
 
 ### HACS (recommended)
 
-The repository is not in the HACS default store yet, so add it as a custom repository:
+Add this repository to HACS as a custom integration.
 
 1. HACS → three-dot menu → **Custom repositories**.
 2. Repository `https://github.com/geogarden/hassio-integration-wanas`, type **Integration**.
 3. Find **Wanas (Community)** and download it. (This edition uses the `wanas_community`
    domain, so it coexists with the default-store "Wanas" integration - you may have both.)
 4. Restart Home Assistant.
+
+[![Open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=geogarden&repository=hassio-integration-wanas&category=integration)
 
 ### Manual
 
@@ -293,9 +295,15 @@ Local wall time: date `day<<11 | month<<7 | (year-2000)` in register 50, time
 drifts by minutes per week and the schedule runs on it, so it is exposed as a timestamp
 sensor with a button that sets it from Home Assistant.
 
+The automatic clock sync switch is off by default. When enabled it checks the clock every
+five minutes and corrects drift greater than one minute. The manual button remains available.
+
+Controllers that reject a schedule register can still report their supported registers.
+The integration stops polling an unsupported weekly schedule until the config entry is reloaded.
+
 ## Entities
 
-59 on a fully equipped unit: 17 sensors, 10 binary sensors, 8 switches, 18 numbers, 4 times,
+61 on a fully equipped unit: 17 sensors, 11 binary sensors, 9 switches, 18 numbers, 4 times,
 1 select, 1 button. maxiCONTROL adds 6 sensors. Names are translated; the Polish column is
 what a Polish instance shows.
 
@@ -400,7 +408,7 @@ supply-air target temperature for a `climate` entity, only the per-period setpoi
 **Readings stop updating**
 - Every bus call has a 30 s deadline; a call that never returns is abandoned, the socket is
   closed and the next poll reconnects. After three failed polls in a row the connection is
-  opened afresh. Diagnostics show `failed_polls_in_a_row` and `last_poll_success`.
+  opened afresh. Diagnostics include the read/write history of the latest polling cycle. The connection status binary sensor shows the last 20 operations, consecutive poll failures and the last successful poll.
 - Make sure nothing else polls the same gateway.
 
 **A sensor shows Unknown**
