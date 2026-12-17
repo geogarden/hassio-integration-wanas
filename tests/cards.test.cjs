@@ -48,9 +48,11 @@ test('overview uses live temperatures and centers efficiency and its caption on 
   assert.equal(root.getElementById('effP').textContent,'Sprawność odzysku');
 });
 
-test('module summary opens functions without writing; actual module control uses the existing entity', () => {
+test('module controls appear only in the functions tab and use the existing entity', () => {
   const {root,calls}=setup();
-  root.getElementById('modsSummary').firstElementChild.click();
+  assert.equal(root.getElementById('panel-overview').querySelector('.chips'),null);
+  assert.equal(root.getElementById('panel-functions').hidden,true);
+  root.getElementById('tab-functions').click();
   assert.equal(root.getElementById('panel-functions').hidden,false);
   assert.equal(root.getElementById('panel-overview').hidden,true);
   assert.equal(calls.length,0);

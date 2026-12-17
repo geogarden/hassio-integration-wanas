@@ -133,7 +133,7 @@ The full Wanas card now has three tabs: **Overview**, **Modules & functions**, a
 **Schedule**. Larger temperature readings surround the airflow diagram, with the
 recovery efficiency and its caption centered on the exchanger. The extra probe,
 airflow, recovery, speed and filter retain live readings and the existing card options.
-Module badges on the overview open the controls tab; only the controls send commands.
+Module controls are available in the **Modules & functions** tab.
 The schedule tab embeds the existing weekly editor, retaining its validation and saves.
 Colours follow the Home Assistant theme. Compact cards and existing YAML continue to work.
 

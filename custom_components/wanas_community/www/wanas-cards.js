@@ -14,7 +14,7 @@
  * restart the airflow animation each time.
  */
 
-const VERSION = "4.1.1";
+const VERSION = "4.1.2";
 // Escapes a value for an innerHTML template: config strings, entity states and error text
 // must never be read as markup.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -351,7 +351,7 @@ class WanasCard extends HTMLElement {
       .now { margin-top:22px; padding-top:16px; border-top:1px solid var(--wc-line); font-size:13px; }
       .now b { display:block; margin-top:6px; font-weight:500; color:var(--wc-soft); }
       .now button { font:inherit; color:var(--wc-accent); background:transparent; border:0; padding:10px 0 0; cursor:pointer; }
-      .schedule-card { display:block; } .function-summary { margin-top:22px; }
+      .schedule-card { display:block; }
       @container(max-width:360px) { .head h2 {font-size:16px} .tabs button {padding:10px 8px;font-size:12px} .r {padding:12px} .r .v {font-size:23px} }
       @container(max-width:230px) { .ro {grid-template-columns:1fr} }
     </style>
@@ -386,7 +386,6 @@ class WanasCard extends HTMLElement {
       </svg><div class="extra"><span id="labelExtra">${t.extraProbe}</span><strong id="tExtra" data-k="current_temperature"></strong></div>` : ""}
       ${o("show_readouts") && readouts ? `<div class="ro">${readouts}</div>` : ""}
       <div class="ov" id="ov" hidden><span class="tag" id="ovTag"></span><span id="ovText"></span></div>
-      ${o("show_modules") ? `<div class="function-summary" id="modsSummaryBox"><div class="label">${t.modules}</div><div class="chips" id="modsSummary"></div></div>` : ""}
       ${hasSchedule ? '<div class="now" id="now" hidden></div>' : ""}
       </div>
       ${hasFunctions ? `<div id="panel-functions" role="tabpanel" aria-labelledby="tab-functions" hidden>
@@ -544,7 +543,6 @@ class WanasCard extends HTMLElement {
 
     // modules: only the ones this unit has (absent modules have no entity)
     const mods = $("mods"); mods.textContent = "";
-    const summary = $("modsSummary"); summary.textContent = "";
     const wantMods = new Set(o("modules"));
     for (const k of MODULES) {
       const id = this._id("switch", k); if (!id || !wantMods.has(k)) continue;
@@ -556,12 +554,8 @@ class WanasCard extends HTMLElement {
       b.setAttribute("aria-pressed", String(h.states[id]?.state === "on"));
       b.onclick = () => h.callService("switch", "toggle", { entity_id: id });
       mods.append(b);
-      const badge = b.cloneNode(true);
-      badge.onclick = () => this._selectTab("functions");
-      summary.append(badge);
     }
     $("modsBox").hidden = !mods.childElementCount;
-    $("modsSummaryBox").hidden = !summary.childElementCount;
     const timed = $("timed"); timed.textContent = "";
     const wantTimed = new Set(o("timed"));
     for (const [k, counter, unit, max] of TIMED) {
