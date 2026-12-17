@@ -74,6 +74,8 @@
               "cooler_state_address": "Cooler state (address)",
               "vacation_mode_name": "Vacation mode (name)",
               "vacation_mode_address": "Vacation mode (address)",
+              "frost_protection_name": "Frost protection (name)",
+              "frost_protection_address": "Frost protection (address)",
               "input_speed_1_name": "Speed 1 input (name)",
               "input_speed_1_address": "Speed 1 input (address)",
               "input_speed_3_name": "Speed 3 input (name)",
@@ -279,6 +281,9 @@
       },
       "vacation_mode": {
         "name": "Vacation mode"
+      },
+      "frost_protection": {
+        "name": "Frost protection"
       },
       "input_speed_1": {
         "name": "Speed 1 input"
@@ -490,6 +495,8 @@
               "cooler_state_address": "Cooler state (address)",
               "vacation_mode_name": "Vacation mode (name)",
               "vacation_mode_address": "Vacation mode (address)",
+              "frost_protection_name": "Frost protection (name)",
+              "frost_protection_address": "Frost protection (address)",
               "input_speed_1_name": "Speed 1 input (name)",
               "input_speed_1_address": "Speed 1 input (address)",
               "input_speed_3_name": "Speed 3 input (name)",

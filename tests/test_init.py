@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -17,10 +19,10 @@ from custom_components.wanas_community.const import (
 
 from .conftest import ALL_MODULES, CONNECTION
 
-# 47 register entities, 4 period-until times, the controller clock, schedule summary, connection status
+# 48 register entities, 4 period-until times, the controller clock, schedule summary, connection status
 # and current period sensors, three heat recovery sensors, the schedule day select and
 # the clock button and the optional automatic clock sync switch.
-FULL_SET = 61
+FULL_SET = 62
 COOLER_ENTITIES = 3
 HUMIDIFIER_ENTITIES = 2
 MAXICONTROL_ENTITIES = 6
@@ -110,6 +112,45 @@ async def test_maxicontrol_is_off_unless_declared(
     )
     # The mock answers each address with its own number: register 65 -> 6.5 degC.
     assert float(room.state) == 6.5
+
+
+async def test_room_readings_and_frost_mode(hass: HomeAssistant, config_entry, mock_client) -> None:
+    """Decode extended registers without exposing missing readings as measurements."""
+    expected = {
+        "room_humidity": (55, 457, "45.7"),
+        "bathroom_1_humidity": (56, 65535, "unknown"),
+        "bathroom_2_humidity": (57, 0, "0.0"),
+        "room_temperature": (65, 65524, "-1.2"),
+        "bathroom_1_temperature": (66, 65036, "unknown"),
+        "bathroom_2_temperature": (67, 63066, "unknown"),
+    }
+    raw_values = {address: raw for address, raw, _ in expected.values()}
+    raw_values[63] = 1
+    read = mock_client.read_holding_registers
+
+    async def read_with_extended_values(address, count, device_id):
+        response = await read(address=address, count=count, device_id=device_id)
+        for offset, raw in enumerate(response.registers):
+            response.registers[offset] = raw_values.get(address + offset, raw)
+        return response
+
+    mock_client.read_holding_registers = AsyncMock(side_effect=read_with_extended_values)
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(config_entry, options={CONF_HAS_MAXICONTROL: True})
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    for key, (_, _, state) in expected.items():
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{config_entry.unique_id}_{key}")
+        assert hass.states.get(entity_id).state == state
+    frost_id = registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{config_entry.unique_id}_frost_protection"
+    )
+    assert hass.states.get(frost_id).state == "on"
+    raw_values[63] = 0
+    await config_entry.runtime_data.async_refresh()
+    assert hass.states.get(frost_id).state == "off"
 
 
 async def test_migration_rekeys_entities_and_device(hass: HomeAssistant, mock_client) -> None:

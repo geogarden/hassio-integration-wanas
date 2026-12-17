@@ -159,6 +159,7 @@ class WanasSensorDescription:
     address: int
     data_type: RegisterDataType = RegisterDataType.UINT16
     scale: float | None = None
+    missing_raw_values: tuple[int, ...] = ()
     unit: str | None = None
     device_class: SensorDeviceClass | None = None
     state_class: SensorStateClass | None = None
@@ -297,13 +298,13 @@ SENSOR_DESCRIPTIONS: tuple[WanasSensorDescription, ...] = (
         address=37,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
-    # maxiCONTROL room panels. Addresses and scaling come from a user's working
-    # Modbus YAML (GitHub issue #1); the manufacturer table in config/hardware stops
-    # at register 54, so these are not confirmed against it.
+    # Extended room sensors and missing-value codes verified against micpub/homeassistant-wanas.
     WanasSensorDescription(
         key="room_temperature",
         name="Room Temperature",
         address=65,
+        data_type=RegisterDataType.INT16,
+        missing_raw_values=(63066, 65036),
         scale=0.1,
         unit=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -314,6 +315,8 @@ SENSOR_DESCRIPTIONS: tuple[WanasSensorDescription, ...] = (
         key="bathroom_1_temperature",
         name="Bathroom 1 Temperature",
         address=66,
+        data_type=RegisterDataType.INT16,
+        missing_raw_values=(63066, 65036),
         scale=0.1,
         unit=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -324,6 +327,8 @@ SENSOR_DESCRIPTIONS: tuple[WanasSensorDescription, ...] = (
         key="bathroom_2_temperature",
         name="Bathroom 2 Temperature",
         address=67,
+        data_type=RegisterDataType.INT16,
+        missing_raw_values=(63066, 65036),
         scale=0.1,
         unit=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -334,6 +339,7 @@ SENSOR_DESCRIPTIONS: tuple[WanasSensorDescription, ...] = (
         key="room_humidity",
         name="Room Humidity",
         address=55,
+        missing_raw_values=(65535,),
         scale=0.1,
         unit=PERCENTAGE,
         device_class=SensorDeviceClass.HUMIDITY,
@@ -344,6 +350,7 @@ SENSOR_DESCRIPTIONS: tuple[WanasSensorDescription, ...] = (
         key="bathroom_1_humidity",
         name="Bathroom 1 Humidity",
         address=56,
+        missing_raw_values=(65535,),
         scale=0.1,
         unit=PERCENTAGE,
         device_class=SensorDeviceClass.HUMIDITY,
@@ -354,6 +361,7 @@ SENSOR_DESCRIPTIONS: tuple[WanasSensorDescription, ...] = (
         key="bathroom_2_humidity",
         name="Bathroom 2 Humidity",
         address=57,
+        missing_raw_values=(65535,),
         scale=0.1,
         unit=PERCENTAGE,
         device_class=SensorDeviceClass.HUMIDITY,
@@ -422,6 +430,11 @@ BINARY_SENSOR_DESCRIPTIONS: tuple[WanasBinarySensorDescription, ...] = (
         address=49,
         device_class=BinarySensorDeviceClass.PROBLEM,
         entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    WanasBinarySensorDescription(
+        key="frost_protection",
+        name="Frost Protection",
+        address=63,
     ),
 )
 

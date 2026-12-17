@@ -41,7 +41,7 @@ one carries extra features (heat recovery sensors, a clock-sync button, writable
 
 ## Features
 
-- **59 entities** on a fully equipped unit (65 with maxiCONTROL room panels), mapped to the
+- **62 entities** on a fully equipped unit (68 with maxiCONTROL room panels), mapped to the
   manufacturer's register table: airflow, five temperatures, fan speeds, filter countdown,
   status flags, digital inputs, bypass, ground loop (GWC), humidifier, heater, cooler, the
   timed functions, fan setpoints, the weekly schedule and the controller clock.
@@ -303,7 +303,7 @@ The integration stops polling an unsupported weekly schedule until the config en
 
 ## Entities
 
-61 on a fully equipped unit: 17 sensors, 11 binary sensors, 9 switches, 18 numbers, 4 times,
+62 on a fully equipped unit: 17 sensors, 12 binary sensors, 9 switches, 18 numbers, 4 times,
 1 select, 1 button. maxiCONTROL adds 6 sensors. Names are translated; the Polish column is
 what a Polish instance shows.
 
@@ -327,9 +327,11 @@ what a Polish instance shows.
 | 55-57 | Room / bathroom 1 / bathroom 2 humidity (maxiCONTROL) | Wilgotność w pokoju / łazience 1 / łazience 2 |
 | 65-67 | Room / bathroom 1 / bathroom 2 temperature (maxiCONTROL) | Temperatura w pokoju / łazience 1 / łazience 2 |
 
-Registers 55 to 57 and 65 to 67 come from a user's working Modbus setup (issue #1); the
-manufacturer table in `config/hardware/` ends at register 54. Schedule sensors are listed
-under [Weekly schedule](#weekly-schedule-and-controller-clock).
+Enable **maxiCONTROL room panels** under the device's **Configure** options to create
+all six sensors. The temperature and humidity register behavior follows
+[micpub/homeassistant-wanas](https://github.com/micpub/homeassistant-wanas/blob/1b20ec03387697614a5a4f52b70a1524b8087797/custom_components/wanas/model_v2.py).
+Disconnected sensors report an unknown reading. Schedule sensors are listed under
+[Weekly schedule](#weekly-schedule-and-controller-clock).
 
 ### Binary sensors
 
@@ -345,7 +347,9 @@ under [Weekly schedule](#weekly-schedule-and-controller-clock).
 | 47 | Speed 3 input | Wejście biegu 3 |
 | 48 | Hood input | Wejście okapu |
 | 49 | Fire alarm input | Wejście przeciwpożarowe |
+| 63 | Frost protection | Antyzamarzanie |
 
+The frost protection entity reports the controller’s active mode from read-only register 63.
 Registers 46 to 49 are the controller's read-only digital inputs.
 
 ### Switches

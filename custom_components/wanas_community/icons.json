@@ -26,6 +26,7 @@
       "heater_state": { "default": "mdi:radiator" },
       "cooler_state": { "default": "mdi:snowflake" },
       "vacation_mode": { "default": "mdi:bag-suitcase" },
+      "frost_protection": { "default": "mdi:snowflake-alert" },
       "input_speed_1": { "default": "mdi:numeric-1-box-outline" },
       "input_speed_3": { "default": "mdi:numeric-3-box-outline" },
       "input_hood": { "default": "mdi:stove" },

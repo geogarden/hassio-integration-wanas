@@ -74,6 +74,8 @@
               "cooler_state_address": "Stan chłodnicy (adres)",
               "vacation_mode_name": "Tryb urlopowy (nazwa)",
               "vacation_mode_address": "Tryb urlopowy (adres)",
+              "frost_protection_name": "Antyzamarzanie (nazwa)",
+              "frost_protection_address": "Antyzamarzanie (adres)",
               "input_speed_1_name": "Wejście biegu 1 (nazwa)",
               "input_speed_1_address": "Wejście biegu 1 (adres)",
               "input_speed_3_name": "Wejście biegu 3 (nazwa)",
@@ -279,6 +281,9 @@
       },
       "vacation_mode": {
         "name": "Tryb urlopowy"
+      },
+      "frost_protection": {
+        "name": "Antyzamarzanie"
       },
       "input_speed_1": {
         "name": "Wejście biegu 1"
@@ -490,6 +495,8 @@
               "cooler_state_address": "Stan chłodnicy (adres)",
               "vacation_mode_name": "Tryb urlopowy (nazwa)",
               "vacation_mode_address": "Tryb urlopowy (adres)",
+              "frost_protection_name": "Antyzamarzanie (nazwa)",
+              "frost_protection_address": "Antyzamarzanie (adres)",
               "input_speed_1_name": "Wejście biegu 1 (nazwa)",
               "input_speed_1_address": "Wejście biegu 1 (adres)",
               "input_speed_3_name": "Wejście biegu 3 (nazwa)",

@@ -95,6 +95,8 @@ class WanasSensor(CoordinatorEntity[WanasCoordinator], SensorEntity):
         address = self.coordinator.registers.get(
             f"{self._description.key}_address", self._description.address
         )
+        if self.coordinator.data.get(address) in self._description.missing_raw_values:
+            return None
         return WanasCoordinator.get_sensor_value(
             self.coordinator.data,
             address,
