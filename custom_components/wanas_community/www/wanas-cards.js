@@ -14,7 +14,7 @@
  * restart the airflow animation each time.
  */
 
-const VERSION = "4.1.2";
+const VERSION = "4.1.3";
 // Escapes a value for an innerHTML template: config strings, entity states and error text
 // must never be read as markup.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -329,14 +329,15 @@ class WanasCard extends HTMLElement {
       .diagram .outdoor-side { fill:var(--wc-outdoor); }
       .diagram .home-side { fill:var(--wc-home); }
       .diagram .t { font-size:40px; font-weight:500; cursor:pointer; font-variant-numeric:tabular-nums; }
-      .diagram .eff { font-size:34px; font-weight:500; }
-      .diagram .eff-power { font-size:26px; fill:var(--wc-soft); }
-      .duct { fill:none; stroke-width:5; stroke-linecap:round; }
-      .dash { fill:none; stroke-width:2; stroke-linecap:round; stroke-dasharray:2 12; stroke:var(--primary-text-color); opacity:.8; }
-      .core { fill:var(--card-background-color); stroke:var(--wc-line); stroke-width:1.5; }
+      .duct { fill:none; stroke-width:9; stroke-linecap:round; stroke-linejoin:round; }
+      .dash { fill:none; stroke-width:3; stroke-linecap:round; stroke-dasharray:2 12; stroke:var(--primary-text-color); opacity:.8; }
+      .house { fill:none; stroke:var(--wc-soft); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
       .fan { transform-box:fill-box; transform-origin:center; }
-      .extra { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:7px; margin:4px 0 20px; color:var(--wc-soft); font-size:12px; }
-      .extra strong { color:var(--primary-text-color); font-weight:500; cursor:pointer; }
+      .extra { display:flex; justify-content:space-evenly; align-items:center; gap:6px; margin:9px 0 16px; color:var(--wc-soft); text-align:center; }
+      .extra > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:clamp(12px,3.55cqw,15px); }
+      .extra > div + div { border-left:1px solid var(--wc-line); }
+      .extra strong { color:var(--primary-text-color); font-weight:500; font-size:clamp(17px,5cqw,22px); }
+      #tExtra { cursor:pointer; }
       .ro { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
       .r { display:grid; gap:5px; padding:15px; border-radius:16px; background:var(--wc-track); cursor:pointer; min-width:0; }
       .r .k { font-size:12px; color:var(--wc-soft); }
@@ -369,21 +370,30 @@ class WanasCard extends HTMLElement {
           <linearGradient id="gS" x1="0" x2="1"><stop id="gS0" offset="0"/><stop id="gS1" offset="1"/></linearGradient>
           <linearGradient id="gE" x1="1" x2="0"><stop id="gE0" offset="0"/><stop id="gE1" offset="1"/></linearGradient>
         </defs>
+        <g class="house" aria-hidden="true">
+          <path d="M213 89 L320 16 L427 89 M361 44 V21 H386 V61 M235 106 V194 M405 106 V194 M235 218 V240 Q235 247 242 247 H398 Q405 247 405 240 V218"/>
+          <path d="M302 247 V214 H338 V247"/>
+        </g>
         <path id="pS" class="duct" stroke="url(#gS)" d="M30 94 H235 L405 206 H610"/>
         <path id="dS" class="dash" d="M30 94 H235 L405 206 H610"/>
         <path id="pE" class="duct" stroke="url(#gE)" d="M610 94 H405 L235 206 H30"/>
         <path id="dE" class="dash" d="M610 94 H405 L235 206 H30"/>
         <path id="pB" class="duct" d="M235 94 C285 45 365 45 405 94 L415 206" stroke="var(--wc-accent)" stroke-dasharray="1 9" opacity="0"/>
-        <rect class="core" x="190" y="105" width="260" height="90" rx="20"/>
-        <text id="eff" class="eff" x="320" y="145" text-anchor="middle"></text>
-        <text id="effP" class="eff-power" x="320" y="172" text-anchor="middle">${t.efficiency}</text>
-        <g transform="translate(140 94)"><g class="fan" id="f1"><circle r="13" fill="var(--card-background-color)" stroke="var(--wc-soft)"/><path d="M0 -9 C4 -6 4 -2 0 0 C-4 2 -4 6 0 9 M-9 0 C-6 -4 -2 -4 0 0 C2 4 6 4 9 0" stroke="var(--primary-text-color)" stroke-width="1.6" fill="none"/></g></g>
-        <g transform="translate(500 94)"><g class="fan" id="f2"><circle r="13" fill="var(--card-background-color)" stroke="var(--wc-soft)"/><path d="M0 -9 C4 -6 4 -2 0 0 C-4 2 -4 6 0 9 M-9 0 C-6 -4 -2 -4 0 0 C2 4 6 4 9 0" stroke="var(--primary-text-color)" stroke-width="1.6" fill="none"/></g></g>
+        ${[150,490].map((x,i) => `<g transform="translate(${x} 94)">
+          <circle r="26" fill="var(--card-background-color)" stroke="var(--wc-soft)" stroke-width="2"/>
+          <g class="fan" id="f${i+1}" fill="var(--primary-text-color)">
+            ${[0,90,180,270].map(angle => `<path transform="rotate(${angle})" d="M-3 -5 Q-11 -19 1 -20 C14 -21 14 -14 9 -12 Q4 -10 3 -5 Z"/>`).join("")}
+            <circle r="3.5"/>
+          </g>
+        </g>`).join("")}
         <text class="t outdoor-side" id="tO" x="30" y="40" data-k="outdoor_temperature"></text><text id="labelO" class="lbl outdoor-side" x="30" y="68">${t.intake}</text>
         <text class="t home-side" id="tI" x="610" y="40" text-anchor="end" data-k="indoor_temperature"></text><text id="labelI" class="lbl home-side" x="610" y="68" text-anchor="end">${t.extract}</text>
         <text class="t outdoor-side" id="tX" x="30" y="254" data-k="exhaust_temperature"></text><text id="labelX" class="lbl outdoor-side" x="30" y="283">${t.exhaust}</text>
         <text class="t home-side" id="tS" x="610" y="254" text-anchor="end" data-k="supply_temperature"></text><text id="labelS" class="lbl home-side" x="610" y="283" text-anchor="end">${t.supply}</text>
-      </svg><div class="extra"><span id="labelExtra">${t.extraProbe}</span><strong id="tExtra" data-k="current_temperature"></strong></div>` : ""}
+      </svg><div class="extra">
+        <div><span id="labelExtra">${t.extraProbe}</span><strong id="tExtra" data-k="current_temperature"></strong></div>
+        <div><span id="effP">${t.efficiency}</span><strong id="eff"></strong></div>
+      </div>` : ""}
       ${o("show_readouts") && readouts ? `<div class="ro">${readouts}</div>` : ""}
       <div class="ov" id="ov" hidden><span class="tag" id="ovTag"></span><span id="ovText"></span></div>
       ${hasSchedule ? '<div class="now" id="now" hidden></div>' : ""}
@@ -514,7 +524,7 @@ class WanasCard extends HTMLElement {
     $("tExtra").style.color = extraColor;
     $("labelExtra").style.color = extraColor;
     $("eff").textContent = effTxt;
-    $("effP").textContent = bypass ? t.bypass : t.efficiency;
+    $("effP").textContent = t.efficiency;
     const gain = recState?.attributes?.temperature_gain;
     $("rec").innerHTML = recW == null ? "—" : `${fmtKw(recW)}<small>kW</small>`;
     $("recN").textContent = recW == null ? (recId ? t.notRecovering : "")

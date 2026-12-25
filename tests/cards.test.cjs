@@ -34,17 +34,15 @@ function setup(options = {}) {
   return { card, hass, calls, root:card.shadowRoot, window };
 }
 
-test('overview uses live temperatures and centers efficiency and its caption on the exchanger', () => {
+test('overview uses live temperatures and places efficiency next to the extra probe below the house', () => {
   const {root}=setup();
   assert.equal(root.getElementById('tExtra').textContent,'18,5°');
   assert.equal(root.getElementById('tS').textContent,'22,6°');
   assert.equal(root.getElementById('eff').textContent,'99%');
-  const box=root.querySelector('.core');
-  const center=+box.getAttribute('x')+(+box.getAttribute('width'))/2;
-  for(const id of ['eff','effP']) {
-    assert.equal(+root.getElementById(id).getAttribute('x'),center);
-    assert.equal(root.getElementById(id).getAttribute('text-anchor'),'middle');
-  }
+  assert.ok(root.querySelector('.diagram .house'));
+  assert.equal(root.querySelectorAll('.diagram .fan').length,2);
+  assert.equal(root.querySelector('.diagram #eff'),null);
+  for(const id of ['tExtra','eff','effP']) assert.ok(root.querySelector('.extra #'+id));
   assert.equal(root.getElementById('effP').textContent,'Sprawność odzysku');
 });
 

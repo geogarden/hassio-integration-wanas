@@ -113,6 +113,10 @@ first form, or later **Reconfigure register addresses and names** under **Config
 address and name can be changed. Only values that differ from the defaults are stored, so
 untouched registers keep following the built-in map when a release corrects it.
 
+## 4.1.3
+
+The airflow diagram now has a house outline, thicker ducts and larger animated fans. Recovery efficiency and the extra temperature reading appear side by side below it. Existing card configurations work without changes.
+
 ## 4.0.8
 
 The airflow duct ends, temperature readings and their labels now use the same
@@ -153,7 +157,7 @@ browser, then **Edit dashboard → Add card → By card** and search for **Wanas
 
 | Card | |
 |---|---|
-| **Wanas** (`custom:wanas-card`) | The airflow through the unit: duct colours follow the air temperature, the dashes move at the fan speed, an open bypass reroutes the supply past the core, and the core shows recovery efficiency and power. Below: speed (with a note when a digital input overrides the schedule), airflow, recovered power with today's energy, filter days, modules, timed functions with their countdown, and the current schedule period. |
+| **Wanas** (`custom:wanas-card`) | The airflow through the unit: duct colours follow the air temperature, the dashes move at the fan speed, an open bypass reroutes the supply past the core, and a house outline surrounds the crossing ducts. Recovery efficiency sits beside the extra temperature reading. Below: speed (with a note when a digital input overrides the schedule), airflow, recovered power with today's energy, filter days, modules, timed functions with their countdown, and the current schedule period. |
 | **Wanas** compact (`compact: true`) | One row: speed, airflow, supply temperature, recovery, filter. |
 | **Wanas schedule** (`custom:wanas-schedule-card`) | One day as a 24-hour timeline (bar height is the speed, the number the temperature) and the five-period table. Edits follow the unit's rules; one save can write several days. A week overview below. |
 
