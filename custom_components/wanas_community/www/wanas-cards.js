@@ -14,7 +14,7 @@
  * restart the airflow animation each time.
  */
 
-const VERSION = "4.1.3";
+const VERSION = "4.1.4";
 // Escapes a value for an innerHTML template: config strings, entity states and error text
 // must never be read as markup.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -331,7 +331,7 @@ class WanasCard extends HTMLElement {
       .diagram .t { font-size:40px; font-weight:500; cursor:pointer; font-variant-numeric:tabular-nums; }
       .duct { fill:none; stroke-width:9; stroke-linecap:round; stroke-linejoin:round; }
       .dash { fill:none; stroke-width:3; stroke-linecap:round; stroke-dasharray:2 12; stroke:var(--primary-text-color); opacity:.8; }
-      .house { fill:none; stroke:var(--wc-soft); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+      .house { fill:none; stroke:#ffb638; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
       .fan { transform-box:fill-box; transform-origin:center; }
       .extra { display:flex; justify-content:space-evenly; align-items:center; gap:6px; margin:9px 0 16px; color:var(--wc-soft); text-align:center; }
       .extra > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:clamp(12px,3.55cqw,15px); }
@@ -365,13 +365,13 @@ class WanasCard extends HTMLElement {
       </nav>` : ""}
       <div id="panel-overview" ${hasFunctions || hasSchedule ? 'role="tabpanel" aria-labelledby="tab-overview"' : ""}>
       ${o("show_diagram") ? `<div class="sides"><span class="outdoor-side">${t.outsideHeading}</span><span class="home-side">${t.houseHeading}</span></div>
-      <svg class="diagram" viewBox="0 0 640 300" role="img" aria-label="${t.unit}">
+      <svg class="diagram" viewBox="0 -6 640 306" role="img" aria-label="${t.unit}">
         <defs>
           <linearGradient id="gS" x1="0" x2="1"><stop id="gS0" offset="0"/><stop id="gS1" offset="1"/></linearGradient>
           <linearGradient id="gE" x1="1" x2="0"><stop id="gE0" offset="0"/><stop id="gE1" offset="1"/></linearGradient>
         </defs>
         <g class="house" aria-hidden="true">
-          <path d="M213 89 L320 16 L427 89 M361 44 V21 H386 V61 M235 106 V194 M405 106 V194 M235 218 V240 Q235 247 242 247 H398 Q405 247 405 240 V218"/>
+          <path d="M213 69 L320 3 L427 69 M361 28 V7 H386 V44 M235 56 V76 M405 56 V76 M235 106 V194 M405 106 V194 M235 218 V240 Q235 247 242 247 H398 Q405 247 405 240 V218"/>
           <path d="M302 247 V214 H338 V247"/>
         </g>
         <path id="pS" class="duct" stroke="url(#gS)" d="M30 94 H235 L405 206 H610"/>
