@@ -26,7 +26,7 @@ const TEXT = {
     overview: "Przegląd", moduleFunctions: "Moduły i funkcje", efficiency: "Sprawność odzysku",
     outsideHeading: "Na zewnątrz", houseHeading: "W domu", scheduleWork: "Praca według harmonogramu",
     unit: "Rekuperator", schedule: "Harmonogram", outside: "na zewnątrz", house: "dom",
-    extraProbe: "temp. dodatkowa", intake: "czerpnia", exhaust: "wyrzutnia", supply: "nawiew", extract: "wywiew", core: "wymiennik",
+    homeSupply: "Nawiew do domu", before: "Przed nawilżaczem", after: "Za nawilżaczem", extraProbe: "temp. dodatkowa", intake: "czerpnia", exhaust: "wyrzutnia", supply: "nawiew", extract: "wywiew", core: "wymiennik",
     gear: "Bieg", flow: "Przepływ", filter: "Filtr", days: "dni", toReplace: "do wymiany",
     replaceNow: "wymień filtr", program: "program", input3: "wejście III", input1: "wejście I",
     forced: (g, p) => `Bieg ${g} wymusza wejście cyfrowe rekuperatora. Program na teraz: bieg ${p}.`,
@@ -51,7 +51,7 @@ const TEXT = {
     overview: "Overview", moduleFunctions: "Modules & functions", efficiency: "Recovery efficiency",
     outsideHeading: "Outside", houseHeading: "At home", scheduleWork: "Scheduled operation",
     unit: "Ventilation", schedule: "Schedule", outside: "outside", house: "house",
-    extraProbe: "extra probe", intake: "intake", exhaust: "exhaust", supply: "supply", extract: "extract", core: "core",
+    homeSupply: "Home supply", before: "Before humidifier", after: "After humidifier", extraProbe: "extra probe", intake: "intake", exhaust: "exhaust", supply: "supply", extract: "extract", core: "core",
     gear: "Speed", flow: "Airflow", filter: "Filter", days: "days", toReplace: "left",
     replaceNow: "replace filter", program: "schedule", input3: "input III", input1: "input I",
     forced: (g, p) => `Speed ${g} is forced by the unit's digital input. The schedule says speed ${p}.`,
@@ -472,7 +472,8 @@ class WanasCard extends HTMLElement {
 
   _signature() {
     // Only the card's own entities decide whether anything needs patching.
-    return Object.values(this._e).map((id) => this._hass.states[id]?.state).join("|") + "|" + Math.floor(Date.now() / 60000);
+    const a = this._hass.states[this._id("sensor", "supply_temperature")]?.attributes;
+    return [a?.combo_supply, a?.recovery_source].join(":") + "|" + Object.values(this._e).map((id) => this._hass.states[id]?.state).join("|") + "|" + Math.floor(Date.now() / 60000);
   }
 
   _update() {
@@ -485,6 +486,10 @@ class WanasCard extends HTMLElement {
     const s = (k) => num(h, this._id("sensor", k));
     const on = (domain, k) => h.states[this._id(domain, k)]?.state === "on";
     const out = s("outdoor_temperature"), exh = s("exhaust_temperature"), sup = s("supply_temperature"), ind = s("indoor_temperature");
+    const attrs = h.states[this._id("sensor", "supply_temperature")]?.attributes;
+    const combo = attrs?.combo_supply === true;
+    const extra = s("current_temperature");
+    const delivered = combo ? extra : sup;
     const gear = s("supply_fan_speed") ?? 0, flowS = s("supply_airflow"), flowE = s("exhaust_airflow"), filter = s("filter_replacement");
     const bypass = on("binary_sensor", "bypass_state") || on("switch", "bypass");
     // Recovery sensors when enabled; with the efficiency sensor disabled the ratio is computed here.
@@ -504,13 +509,13 @@ class WanasCard extends HTMLElement {
 
     if (this._config.compact) {
       $("g").textContent = ROMAN[gear] ?? gear;
-      $("l2").textContent = `${flowS ?? "—"} m³/h · ${t.supply} ${fmtTemp(sup)} · ${bypass ? t.bypass : `${t.recovery} ${effTxt}${powTxt ? ` · ${powTxt}` : ""}`}`;
+      $("l2").textContent = `${flowS ?? "—"} m³/h · ${combo ? t.homeSupply : t.supply} ${fmtTemp(delivered)} · ${bypass ? t.bypass : `${t.recovery} ${effTxt}${powTxt ? ` · ${powTxt}` : ""}`}`;
       $("rf").textContent = filter == null ? "—" : `${filter} ${t.days}`;
       $("r").classList.toggle("warn", filterWarn);
       return;
     }
 
-    for (const [reading, stop, value] of [["tO", "gS0", out], ["tX", "gE1", exh], ["tS", "gS1", sup], ["tI", "gE0", ind]]) {
+    for (const [reading, stop, value] of [["tO", "gS0", out], ["tX", "gE1", exh], ["tS", "gS1", delivered], ["tI", "gE0", ind]]) {
       const color = temperatureColor(value);
       $(reading).textContent = fmtTemp(value);
       const textColor = `color-mix(in srgb, ${color} 65%, var(--primary-text-color))`;
@@ -518,13 +523,19 @@ class WanasCard extends HTMLElement {
       $(`label${reading.slice(1)}`).style.fill = textColor;
       $(stop).setAttribute("stop-color", color);
     }
-    const extra = s("current_temperature");
-    $("tExtra").textContent = fmtTemp(extra);
-    const extraColor = `color-mix(in srgb, ${temperatureColor(extra)} 65%, var(--primary-text-color))`;
+    $("tS").dataset.k = combo ? "current_temperature" : "supply_temperature";
+    $("labelS").textContent = combo ? t.homeSupply : t.supply;
+    $("labelS").style.fontSize = combo ? "18px" : "";
+    $("tExtra").dataset.k = combo ? "supply_temperature" : "current_temperature";
+    $("labelExtra").textContent = combo ? t.before : t.extraProbe;
+    const secondary = combo ? sup : extra;
+    $("tExtra").textContent = fmtTemp(secondary);
+    const extraColor = `color-mix(in srgb, ${temperatureColor(secondary)} 65%, var(--primary-text-color))`;
     $("tExtra").style.color = extraColor;
     $("labelExtra").style.color = extraColor;
     $("eff").textContent = effTxt;
-    $("effP").textContent = t.efficiency;
+    const source = {factory: t.before, extra: t.after, external: "HA"}[attrs?.recovery_source];
+    $("effP").textContent = combo && source ? t.efficiency + " · " + source : t.efficiency;
     const gain = recState?.attributes?.temperature_gain;
     $("rec").innerHTML = recW == null ? "—" : `${fmtKw(recW)}<small>kW</small>`;
     $("recN").textContent = recW == null ? (recId ? t.notRecovering : "")

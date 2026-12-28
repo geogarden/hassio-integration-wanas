@@ -75,6 +75,7 @@ def _options_schema(current: dict) -> vol.Schema:
                 CONF_SCAN_INTERVAL,
                 default=current.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             ): vol.All(int, vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)),
+            vol.Required("combo_supply", default=current.get("combo_supply", False)): bool,
             vol.Required("supply_source", default=current.get("supply_source", "factory")):
                 vol.In({"factory": "WANAS (6)", "extra": "EXTRA TEMP (29)", "external": "Home Assistant"}),
             **{vol.Optional(key, description={"suggested_value": current[key]} if key in current else {}):

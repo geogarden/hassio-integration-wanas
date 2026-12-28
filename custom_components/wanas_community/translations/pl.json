@@ -347,6 +347,27 @@
       },
       "monitor_ratio_year": {
         "name": "Odzysk względem energii elektrycznej w roku"
+      },
+      "monitor_factory_ratio": {
+        "name": "Sprawność przed nawilżaczem"
+      },
+      "monitor_extra_ratio": {
+        "name": "Sprawność nawiewu do domu"
+      },
+      "monitor_factory_w": {
+        "name": "Moc przed nawilżaczem"
+      },
+      "monitor_extra_w": {
+        "name": "Moc nawiewu do domu"
+      },
+      "monitor_factory_balance": {
+        "name": "Bilans przed nawilżaczem"
+      },
+      "monitor_extra_balance": {
+        "name": "Bilans nawiewu do domu"
+      },
+      "monitor_power_gap": {
+        "name": "Różnica mocy przed i za nawilżaczem"
       }
     },
     "binary_sensor": {
@@ -527,7 +548,8 @@
           "energy_entity": "Licznik energii centrali (Wh lub kWh)",
           "pump_entity": "Praca pompy ciepła (ON wstrzymuje obliczenia)",
           "peak_price": "G12w – strefa droga (PLN/kWh)",
-          "low_price": "G12w – strefa tania (PLN/kWh)"
+          "low_price": "G12w – strefa tania (PLN/kWh)",
+          "combo_supply": "COMBO – EXTRA TEMP na nawiewie za nawilżaczem"
         }
       },
       "registers": {

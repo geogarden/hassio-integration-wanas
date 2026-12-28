@@ -127,3 +127,20 @@ test('flow gradients follow sensor temperatures and use neutral colour for missi
   assert.equal(root.getElementById('gS0').getAttribute('stop-color'),'var(--wc-soft)');
   assert.equal(root.getElementById('tO').textContent,'—');
 });
+
+test('COMBO maps home supply and before humidifier to the right detail links', () => {
+  for (const compact of [false,true]) {
+    const {card,hass,root}=setup({compact});
+    const id='sensor.renamed_supply_temperature';
+    card.hass={...hass,states:{...hass.states,[id]:{state:'22.6',attributes:{combo_supply:true,recovery_source:'factory'}}}};
+    if (compact) {
+      assert.match(root.getElementById('l2').textContent,/Nawiew do domu 18,5/);
+      continue;
+    }
+    assert.equal(root.getElementById('tS').textContent,'18,5°');
+    assert.equal(root.getElementById('tS').dataset.k,'current_temperature');
+    assert.equal(root.getElementById('labelExtra').textContent,'Przed nawilżaczem');
+    assert.equal(root.getElementById('tExtra').dataset.k,'supply_temperature');
+    assert.equal(root.getElementById('tExtra').textContent,'22,6°');
+  }
+});

@@ -347,6 +347,27 @@
       },
       "monitor_ratio_year": {
         "name": "Recovery to electricity ratio this year"
+      },
+      "monitor_factory_ratio": {
+        "name": "Pre-humidifier temperature ratio"
+      },
+      "monitor_extra_ratio": {
+        "name": "Home supply temperature ratio"
+      },
+      "monitor_factory_w": {
+        "name": "Pre-humidifier power"
+      },
+      "monitor_extra_w": {
+        "name": "Home supply power"
+      },
+      "monitor_factory_balance": {
+        "name": "Pre-humidifier balance"
+      },
+      "monitor_extra_balance": {
+        "name": "Home supply balance"
+      },
+      "monitor_power_gap": {
+        "name": "Power difference across humidifier"
       }
     },
     "binary_sensor": {
@@ -527,7 +548,8 @@
           "energy_entity": "Energy meter (Wh or kWh)",
           "pump_entity": "Heat pump running (ON suspends calculation)",
           "peak_price": "G12w peak (PLN/kWh)",
-          "low_price": "G12w off-peak (PLN/kWh)"
+          "low_price": "G12w off-peak (PLN/kWh)",
+          "combo_supply": "COMBO – EXTRA TEMP on supply after humidifier"
         }
       },
       "registers": {

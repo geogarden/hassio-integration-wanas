@@ -61,7 +61,9 @@ async def async_setup_entry(
     monitor = Monitor(coordinator)
     monitor.update()
     entry.async_on_unload(coordinator.async_add_listener(monitor.update))
-    entities.extend(Metric(monitor, entry, key, unit) for key, unit in UNITS.items())
+    entities.extend(Metric(monitor, entry, key, unit) for key, unit in UNITS.items()
+                    if coordinator.monitor_options.get("combo_supply")
+                    or not key.startswith(("extra_", "factory_", "power_gap")))
     async_add_entities(entities)
 
 
@@ -92,6 +94,17 @@ class WanasSensor(CoordinatorEntity[WanasCoordinator], SensorEntity):
         self._attr_state_class = description.state_class
         self._attr_entity_category = description.entity_category
         self._attr_device_info = device_info(entry)
+
+    @property
+    def extra_state_attributes(self):
+        d = self._description
+        if d.key not in ("supply_temperature", "current_temperature"):
+            return None
+        c = self.coordinator
+        address = c.registers.get(f"{d.key}_address", d.address)
+        return {"register": address, "raw": (c.data or {}).get(address), "scale": d.scale,
+                "combo_supply": c.monitor_options.get("combo_supply", False),
+                "recovery_source": c.monitor_options.get("supply_source", "factory")}
 
     @property
     def native_value(self) -> float | int | None:
@@ -283,7 +296,7 @@ def supply(c):
     return reading(c, "current_temperature" if source == "extra" else "supply_temperature")
 
 
-def current_recovery(coordinator: WanasCoordinator) -> Recovery | None:
+def current_recovery(coordinator: WanasCoordinator, probe=None) -> Recovery | None:
     """Recovery from the last poll, or None when it is unknown or not happening."""
     data = coordinator.data
     if not data:
@@ -303,7 +316,7 @@ def current_recovery(coordinator: WanasCoordinator) -> Recovery | None:
 
     return compute(
         outdoor=reading(coordinator, "outdoor_temperature"),
-        supply=supply(coordinator),
+        supply=supply(coordinator) if probe is None else reading(coordinator, probe),
         indoor=reading(coordinator, "indoor_temperature"),
         supply_airflow=reading(coordinator, "supply_airflow"),
         exhaust=reading(coordinator, "exhaust_temperature"),
@@ -425,6 +438,8 @@ def _minutes(text: str) -> int:
 
 
 UNITS = {
+    "factory_ratio": "%", "extra_ratio": "%", "factory_w": "W", "extra_w": "W",
+    "factory_balance": "W", "extra_balance": "W", "power_gap": "W",
     "supply_ratio": "%", "extract_ratio": "%", "temperature_gap": "K",
     "supply_w": "W", "extract_w": "W", "balance": "W", "reliability": None,
     "electric_w": "W", "meter": "kWh",
@@ -455,9 +470,36 @@ class Monitor:
         electric = external(c, "power_entity", {"W": 1, "kW": 1000})
         if electric is not None and electric < 0:
             electric = None
+        entity = options.get("power_entity")
+        state = c.hass.states.get(entity) if entity else None
+        reason = "ok"
+        if not entity:
+            reason = "not_configured"
+        elif not state:
+            reason = "not_found"
+        elif state.state in ("unknown", "unavailable"):
+            reason = state.state
+        elif state.attributes.get("unit_of_measurement") not in ("W", "kW"):
+            reason = "unsupported_unit"
+        elif electric is None:
+            reason = "invalid_power"
+        report = state.last_reported if state else None
+        self.power_details = {"entity": entity, "status": reason,
+                              "last_report": report.isoformat() if report else None,
+                              "age_seconds": max(0, int(now - report.timestamp())) if report else None}
         values["electric_w"] = electric
         values["meter"] = external(c, "energy_entity", {"Wh": .001, "kWh": 1, "MWh": 1000})
         r = current_recovery(c) if c.last_update_success else None
+        if options.get("combo_supply") and c.last_update_success:
+            for prefix, probe in (("factory", "supply_temperature"), ("extra", "current_temperature")):
+                estimate = current_recovery(c, probe)
+                if estimate:
+                    values[prefix + "_ratio"] = estimate.supply_ratio
+                    values[prefix + "_w"] = estimate.power
+                    if estimate.extract_power is not None:
+                        values[prefix + "_balance"] = estimate.power - estimate.extract_power
+            if "factory_w" in values and "extra_w" in values:
+                values["power_gap"] = values["factory_w"] - values["extra_w"]
         base = reading(c, "supply_temperature")
         extra = reading(c, "current_temperature")
         if c.last_update_success and valid_temperature(base) and valid_temperature(extra):
@@ -534,6 +576,8 @@ class Metric(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
+        if self.key == "electric_w":
+            return self.monitor.power_details
         if self.key == "reliability":
             return self.monitor.details
         if self.key == "errors":

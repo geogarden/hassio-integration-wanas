@@ -17,7 +17,7 @@ sections:
         grid_options: {columns: 12}
       - type: tile
         entity: sensor.wanas_supply_w
-        name: Nawiew
+        name: Wybrane źródło nawiewu
         color: amber
       - type: tile
         entity: sensor.wanas_extract_w
@@ -27,18 +27,39 @@ sections:
         title: Sprawność temperaturowa • 24 h
         hours_to_show: 24
         entities:
-          - {entity: sensor.wanas_supply_ratio, name: Nawiew}
+          - {entity: sensor.wanas_supply_ratio, name: Wybrane źródło nawiewu}
           - {entity: sensor.wanas_extract_ratio, name: Wyciąg}
       - type: history-graph
         title: Moc cieplna • 24 h
         hours_to_show: 24
         entities:
-          - {entity: sensor.wanas_supply_w, name: Nawiew}
+          - {entity: sensor.wanas_supply_w, name: Wybrane źródło nawiewu}
           - {entity: sensor.wanas_extract_w, name: Wyciąg}
       - type: entities
         entities:
-          - {entity: sensor.wanas_balance, name: Nawiew minus wyciąg}
+          - {entity: sensor.wanas_balance, name: Wybrane źródło minus wyciąg}
           - {entity: sensor.wanas_temperature_gap, name: Czujnik fabryczny minus EXTRA TEMP}
+      - type: vertical-stack
+        grid_options: {columns: 12}
+        cards:
+          - type: entities
+            title: COMBO • Przed nawilżaczem
+            entities:
+              - {entity: sensor.wanas_factory_ratio, name: Sprawność temperaturowa}
+              - {entity: sensor.wanas_factory_w, name: Moc cieplna}
+              - {entity: sensor.wanas_factory_balance, name: Bilans względem wyciągu}
+          - type: entities
+            title: COMBO • Nawiew do domu
+            entities:
+              - {entity: sensor.wanas_extra_ratio, name: Sprawność temperaturowa}
+              - {entity: sensor.wanas_extra_w, name: Moc cieplna}
+              - {entity: sensor.wanas_extra_balance, name: Bilans względem wyciągu}
+              - {entity: sensor.wanas_power_gap, name: Różnica mocy przed i za}
+          - type: history-graph
+            title: Różnica temperatur • 24 h
+            hours_to_show: 24
+            entities:
+              - {entity: sensor.wanas_temperature_gap, name: Przed minus za nawilżaczem}
   - type: grid
     cards:
       - type: heading

@@ -197,3 +197,19 @@ async def test_external_source_and_pump(hass, config_entry, regs):
     hass.states.async_set("binary_sensor.hp", "on")
     await config_entry.runtime_data.async_refresh()
     assert hass.states.get("sensor.wanas_supply_w").state == "unknown"
+
+
+async def test_combo(hass, config_entry, regs):
+    regs.update({0: 124, 1: 120, 4: 44, 5: 110, 6: 219, 7: 246, 29: 151})
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(config_entry, options={"combo_supply": True})
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    for key, value in {"factory_ratio": 86.63, "extra_ratio": 52.97, "factory_w": 727,
+                       "extra_w": 444, "power_gap": 283, "supply_w": 727}.items():
+        assert float(hass.states.get(f"sensor.wanas_{key}").state) == pytest.approx(value)
+    assert hass.states.get("sensor.wanas_electric_w").attributes["status"] == "not_configured"
+    regs[29] = 63066
+    await config_entry.runtime_data.async_refresh()
+    assert hass.states.get("sensor.wanas_extra_w").state == "unknown"
+    assert hass.states.get("sensor.wanas_factory_w").state == "727"

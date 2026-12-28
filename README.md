@@ -456,3 +456,11 @@ W opcjach integracji wybierz czujnik używany do obliczeń. Domyślnie pozostaje
 - Nowe okresy kalendarzowe (czas Warszawy) zbierają dane od instalacji. Przerwy powyżej 10 minut i przedziały z brakującymi próbkami są pomijane. Stosunek odzyskanej energii do pobranej obejmuje wyłącznie wspólne pomiary. Atrybuty heat_hours, electric_hours i matched_hours podają pokrycie. Przy zmianie czujnika w trakcie okresu suma obejmuje oba źródła.
 - Modbus z ostatnich 24 h obejmuje wywołania odczytu FC03 z uwzględnieniem wyniku po ponowieniach biblioteki. Liczone są dodatkowe wysłane ramki w trakcie odczytu, udane odczyty po retransmisji i średni czas udanych operacji. Brak połączenia przed rozpoczęciem odczytu diagnozuj także przez stan połączenia. Historia zapisywana co około minutę oraz przy rozładowaniu integracji.
 - [Widok Wanas Granat](Wanas-Granat.yaml) wklej jako YAML nowego widoku. Wymaga motywu Selfa Granat lub usunięcia pola theme. Dla kolejnej centrali dostosuj identyfikatory encji. Wykres dzienny wymaga statystyk Recorder.
+
+## 4.2.1 • WANAS COMBO
+
+W opcjach integracji włącz **COMBO – EXTRA TEMP na nawiewie za nawilżaczem** wyłącznie przy takim montażu sondy. Domyślnie opcja jest wyłączona. Odśwież przeglądarkę po aktualizacji. W karcie pełnej i kompaktowej nawiew do domu pochodzi z EXTRA TEMP (29). Pod schematem widnieje pomiar przed nawilżaczem (6). Kliknięcie temperatury w pełnej karcie otwiera historię odpowiedniej encji. Identyfikatory pozostają bez zmian.
+
+Źródło obliczeń głównych i liczników energii ustawiasz niezależnie. Dla pomiaru przed nawilżaczem wybierz WANAS (6). COMBO porównuje oba punkty jednocześnie, bez sumowania mocy. Różnica mocy jawnej nie określa strat energii. W widoku Wanas-Granat.yaml pomiń stos kart COMBO przy standardowej konfiguracji.
+
+Atrybuty sensor.wanas_electric_w zawierają źródło, status, czas ostatniego raportu i wiek w sekundach. Sprawdź atrybuty także przy stanie unknown. Wiek raportu nie jest kryterium odrzucenia. Temperatury udostępniają adres, odczyt surowy i skalę. Integracja nie zapisuje korekt do sterownika.
