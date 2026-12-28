@@ -1,0 +1,113 @@
+title: WANAS
+path: wanas-energia
+icon: mdi:hvac
+type: sections
+theme: Selfa Granat
+max_columns: 3
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Odzysk ciepła
+        icon: mdi:heat-wave
+      - type: tile
+        entity: sensor.wanas_reliability
+        name: Ocena pomiaru
+        icon: mdi:thermometer-check
+        grid_options: {columns: 12}
+      - type: tile
+        entity: sensor.wanas_supply_w
+        name: Nawiew
+        color: amber
+      - type: tile
+        entity: sensor.wanas_extract_w
+        name: Wyciąg
+        color: cyan
+      - type: history-graph
+        title: Sprawność temperaturowa • 24 h
+        hours_to_show: 24
+        entities:
+          - {entity: sensor.wanas_supply_ratio, name: Nawiew}
+          - {entity: sensor.wanas_extract_ratio, name: Wyciąg}
+      - type: history-graph
+        title: Moc cieplna • 24 h
+        hours_to_show: 24
+        entities:
+          - {entity: sensor.wanas_supply_w, name: Nawiew}
+          - {entity: sensor.wanas_extract_w, name: Wyciąg}
+      - type: entities
+        entities:
+          - {entity: sensor.wanas_balance, name: Nawiew minus wyciąg}
+          - {entity: sensor.wanas_temperature_gap, name: Czujnik fabryczny minus EXTRA TEMP}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Energia i koszty G12w
+        icon: mdi:lightning-bolt
+      - type: tile
+        entity: sensor.wanas_electric_w
+        name: Pobór
+        color: orange
+      - type: tile
+        entity: sensor.wanas_cost_day
+        name: Koszt dzisiaj
+        icon: mdi:cash
+      - type: statistics-graph
+        title: Energia dzienna • 14 dni
+        chart_type: bar
+        period: day
+        days_to_show: 14
+        stat_types: [change]
+        entities:
+          - {entity: sensor.wanas_heat_year, name: Odzysk}
+          - {entity: sensor.wanas_electric_year, name: Pobór}
+      - type: entities
+        title: Dzisiaj
+        entities:
+          - {entity: sensor.wanas_heat_day, name: Odzysk}
+          - {entity: sensor.wanas_electric_day, name: Energia elektryczna}
+          - {entity: sensor.wanas_ratio_day, name: Odzysk / pobór}
+          - {entity: sensor.wanas_meter, name: Stan licznika Smart Rail}
+      - type: entities
+        title: Miesiąc i rok
+        entities:
+          - {entity: sensor.wanas_heat_month, name: Odzysk w miesiącu}
+          - {entity: sensor.wanas_electric_month, name: Pobór w miesiącu}
+          - {entity: sensor.wanas_cost_month, name: Koszt w miesiącu}
+          - {entity: sensor.wanas_ratio_month, name: Odzysk / pobór w miesiącu}
+          - {entity: sensor.wanas_heat_year, name: Odzysk w roku}
+          - {entity: sensor.wanas_electric_year, name: Pobór w roku}
+          - {entity: sensor.wanas_cost_year, name: Koszt w roku}
+          - {entity: sensor.wanas_ratio_year, name: Odzysk / pobór w roku}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Komunikacja Modbus
+        icon: mdi:lan-connect
+      - type: tile
+        entity: sensor.wanas_quality
+        name: Skuteczność
+        color: green
+      - type: tile
+        entity: sensor.wanas_latency
+        name: Odpowiedź
+      - type: history-graph
+        title: Czas odpowiedzi • średnia krocząca 24 h
+        hours_to_show: 48
+        entities:
+          - {entity: sensor.wanas_latency, name: Czas}
+      - type: entities
+        title: Odczyty z ostatnich 24 h
+        entities:
+          - {entity: sensor.wanas_errors, name: Błędy}
+          - {entity: sensor.wanas_retries, name: Retransmisje}
+          - {entity: sensor.wanas_recovered, name: Odzyskane odczyty}
+      - type: markdown
+        content: |
+          **Pokrycie dzisiaj**
+
+          Odzysk · {{ state_attr('sensor.wanas_heat_day','heat_hours') | default('—', true) }} h
+
+          Smart Rail · {{ state_attr('sensor.wanas_electric_day','electric_hours') | default('—', true) }} h
+
+          Wspólne pomiary · {{ state_attr('sensor.wanas_ratio_day','matched_hours') | default('—', true) }} h

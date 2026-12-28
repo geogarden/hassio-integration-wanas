@@ -445,3 +445,14 @@ components in `custom_components/wanas_community/www/wanas-cards.js`, no build s
 ## License
 
 MIT, see [LICENSE](LICENSE). Made by **JI ENGINEERING**.
+
+## WANAS 4.2.0 – odzysk i energia
+
+W opcjach integracji wybierz czujnik używany do obliczeń. Domyślnie pozostaje fabryczny (6). EXTRA TEMP (29) wybierz po potwierdzeniu, że czujnik mierzy nawiew. Trzecia opcja wymaga encji HA w °C. Opcjonalny czujnik binarny pracy pompy ciepła musi mieć stan OFF, aby obliczenia były dostępne. Nie wskazuj przełącznika zezwalającego na pracę pompy. Zmiana źródła zachowuje identyfikatory oraz licznik historyczny, od kolejnego pomiaru zmienia jego podstawę. Brak danych nie włącza zastępczego źródła.
+
+- Sprawność nawiewu i wyciągu jest liczona względem różnicy temperatury wnętrza i czerpni (minimum 2 K). Nowe sensory pokazują też wyniki poza zakresem 0–100%. Dotychczasowy wskaźnik zachowuje ograniczenie. Bilans mocy to nawiew minus wyciąg. Różnica ponad 15 punktów procentowych to umowny próg ostrzeżenia.
+- Aktywny nawilżacz może zmienić temperaturę nawiewu. Wynik obejmuje ciepło jawne w miejscu pomiaru. Nie określa niezależnie skuteczności samego wymiennika ani udziału wilgoci. Aktywny bypass, GWC, grzanie, chłodzenie lub zgłoszona praca pompy wstrzymują obliczenia odzysku.
+- Wybierz moc czynną Smart Rail (W lub kW) i opcjonalnie licznik energii (Wh, kWh lub MWh). Odczyt licznika służy do porównania. Energia elektryczna i koszt powstają przez całkowanie mocy. Ustaw własne ceny brutto w PLN/kWh. Przykładowe 1,299 i 0,649 dotyczą kosztów zmiennych bez opłat stałych i bilansowania PV. Model G12w dla Polski zakłada tanią strefę 22–6 i 13–15 oraz weekendy i święta. Zweryfikuj zgodność z taryfą.
+- Nowe okresy kalendarzowe (czas Warszawy) zbierają dane od instalacji. Przerwy powyżej 10 minut i przedziały z brakującymi próbkami są pomijane. Stosunek odzyskanej energii do pobranej obejmuje wyłącznie wspólne pomiary. Atrybuty heat_hours, electric_hours i matched_hours podają pokrycie. Przy zmianie czujnika w trakcie okresu suma obejmuje oba źródła.
+- Modbus z ostatnich 24 h obejmuje wywołania odczytu FC03 z uwzględnieniem wyniku po ponowieniach biblioteki. Liczone są dodatkowe wysłane ramki w trakcie odczytu, udane odczyty po retransmisji i średni czas udanych operacji. Brak połączenia przed rozpoczęciem odczytu diagnozuj także przez stan połączenia. Historia zapisywana co około minutę oraz przy rozładowaniu integracji.
+- [Widok Wanas Granat](Wanas-Granat.yaml) wklej jako YAML nowego widoku. Wymaga motywu Selfa Granat lub usunięcia pola theme. Dla kolejnej centrali dostosuj identyfikatory encji. Wykres dzienny wymaga statystyk Recorder.

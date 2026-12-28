@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import ctypes
 import logging
+import time
 from collections import deque
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
@@ -19,6 +20,7 @@ from homeassistant.util import dt as dt_util
 from pymodbus.client import AsyncModbusTcpClient, AsyncModbusUdpClient
 from pymodbus.framer import FramerType
 
+from .accounting import ReadStats
 from .clock import decode_clock, encode_clock
 from .const import (
     ALWAYS_READ_ADDRESSES,
@@ -106,6 +108,8 @@ class WanasCoordinator(DataUpdateCoordinator[dict[int, int]]):
         # has to be the only one in flight. RTU frames carry no transaction id, so
         # overlapping requests cannot be told apart on the way back.
         self._bus = asyncio.Lock()
+        self.stats = ReadStats()
+        self.monitor_options = entry.options
         # Last known schedule of every day (0 = Sunday), from a full week read. Kept in
         # step with each poll for the day register 8 selects and with every schedule
         # write, so it is re-read from the bus only at start-up and once a day.
@@ -174,20 +178,23 @@ class WanasCoordinator(DataUpdateCoordinator[dict[int, int]]):
         if error is not None:
             entry["error"] = error
         self.bus_log.append(entry)
+        if op == "read":
+            elapsed = (time.monotonic() - self._read_started) * 1000
+            self.stats.record(dt_util.utcnow().timestamp(), ok, elapsed)
 
     def _create_client(self) -> AsyncModbusTcpClient | AsyncModbusUdpClient:
         """Create a Modbus client based on protocol selection."""
         if self.protocol == PROTOCOL_UDP:
             return AsyncModbusUdpClient(
-                host=self.host, port=self.port, framer=FramerType.SOCKET
+                host=self.host, port=self.port, trace_packet=self.stats.trace, framer=FramerType.SOCKET
             )
         if self.protocol == PROTOCOL_TCP:
             return AsyncModbusTcpClient(
-                host=self.host, port=self.port, framer=FramerType.SOCKET
+                host=self.host, port=self.port, trace_packet=self.stats.trace, framer=FramerType.SOCKET
             )
         # RTU over TCP
         return AsyncModbusTcpClient(
-            host=self.host, port=self.port, framer=FramerType.RTU
+            host=self.host, port=self.port, trace_packet=self.stats.trace, framer=FramerType.RTU
         )
 
     def _drop_client(self) -> None:
@@ -217,6 +224,8 @@ class WanasCoordinator(DataUpdateCoordinator[dict[int, int]]):
         self, client: AsyncModbusTcpClient | AsyncModbusUdpClient, address: int, count: int
     ) -> list[int]:
         """Read holding registers and return values."""
+        self.stats.frames = 0
+        self._read_started = time.monotonic()
         try:
             async with asyncio.timeout(BUS_TIMEOUT):
                 result = await client.read_holding_registers(
@@ -380,6 +389,8 @@ class WanasCoordinator(DataUpdateCoordinator[dict[int, int]]):
 
     async def _read_locked(self, address: int, count: int) -> list[int]:
         """Read holding registers for a service call. The caller must hold the bus lock."""
+        self.stats.frames = 0
+        self._read_started = time.monotonic()
         try:
             client = await self._get_client()
             async with asyncio.timeout(BUS_TIMEOUT):

@@ -9,6 +9,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
@@ -125,6 +126,9 @@ async def _async_update_listener(hass: HomeAssistant, entry: WanasConfigEntry) -
 async def async_setup_entry(hass: HomeAssistant, entry: WanasConfigEntry) -> bool:
     """Set up Wanas from a config entry."""
     coordinator = WanasCoordinator(hass, entry)
+    coordinator.metrics_store = Store(hass, 1, f"{DOMAIN}.metrics.{entry.entry_id}")
+    coordinator.saved = await coordinator.metrics_store.async_load() or {}
+    coordinator.stats.rows = coordinator.saved.setdefault("reads", {})
     await coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = coordinator
@@ -158,5 +162,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: WanasConfigEntry) -> bo
     if unload_ok:
         coordinator: WanasCoordinator = entry.runtime_data
         await coordinator.async_close()
+        await coordinator.metrics_store.async_save(coordinator.saved)
 
     return unload_ok

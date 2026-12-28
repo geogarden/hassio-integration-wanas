@@ -22,7 +22,7 @@ from .conftest import ALL_MODULES, CONNECTION
 # 48 register entities, 4 period-until times, the controller clock, schedule summary, connection status
 # and current period sensors, three heat recovery sensors, the schedule day select and
 # the clock button and the optional automatic clock sync switch.
-FULL_SET = 62
+FULL_SET = 62 + 26  # recovery, power, periods and Modbus metrics
 COOLER_ENTITIES = 3
 HUMIDIFIER_ENTITIES = 2
 MAXICONTROL_ENTITIES = 6

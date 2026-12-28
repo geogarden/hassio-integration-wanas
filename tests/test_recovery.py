@@ -164,3 +164,36 @@ async def test_energy_survives_a_restart(hass: HomeAssistant, config_entry, regs
     ids = await _setup(hass, config_entry)
     assert ids["heat_recovery_energy"] == entity_id
     assert float(hass.states.get(entity_id).state) == 12.5
+
+
+async def test_combo_panel(hass, config_entry, regs):
+    regs.update({0: 111, 1: 122, 4: 64, 5: 115, 6: 226, 7: 216, 29: 154, 32: 1})
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(config_entry, options={
+        "supply_source": "extra", "power_entity": "sensor.rail", "energy_entity": "sensor.meter"})
+    hass.states.async_set("sensor.rail", "0.0358", {"unit_of_measurement": "kW"})
+    hass.states.async_set("sensor.meter", "668", {"unit_of_measurement": "Wh"})
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    for key, value in {"supply_ratio": 59.21, "extract_ratio": 66.45, "supply_w": 335,
+                       "extract_w": 413, "balance": -78, "temperature_gap": 7.2,
+                       "electric_w": 35.8, "meter": .668}.items():
+        assert float(hass.states.get(f"sensor.wanas_{key}").state) == pytest.approx(value)
+    assert hass.states.get("sensor.wanas_reliability").state == "humidifying"
+    regs[29] = 63066
+    await config_entry.runtime_data.async_refresh()
+    assert hass.states.get("sensor.wanas_supply_w").state == "unknown"
+
+
+async def test_external_source_and_pump(hass, config_entry, regs):
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(config_entry, options={
+        "supply_source": "external", "external_temp": "sensor.duct", "pump_entity": "binary_sensor.hp"})
+    hass.states.async_set("sensor.duct", "18", {"unit_of_measurement": "°C"})
+    hass.states.async_set("binary_sensor.hp", "off")
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert float(hass.states.get("sensor.wanas_supply_w").state) == 345
+    hass.states.async_set("binary_sensor.hp", "on")
+    await config_entry.runtime_data.async_refresh()
+    assert hass.states.get("sensor.wanas_supply_w").state == "unknown"

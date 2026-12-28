@@ -261,6 +261,92 @@
       },
       "heat_recovery_energy": {
         "name": "Energia odzyskana"
+      },
+      "monitor_supply_ratio": {
+        "name": "Sprawność nawiewu bez ograniczenia"
+      },
+      "monitor_extract_ratio": {
+        "name": "Sprawność wyciągu"
+      },
+      "monitor_temperature_gap": {
+        "name": "Nawiew fabryczny minus EXTRA TEMP"
+      },
+      "monitor_supply_w": {
+        "name": "Moc cieplna nawiewu"
+      },
+      "monitor_extract_w": {
+        "name": "Moc cieplna wyciągu"
+      },
+      "monitor_balance": {
+        "name": "Bilans mocy nawiew minus wyciąg"
+      },
+      "monitor_reliability": {
+        "name": "Ocena pomiaru odzysku",
+        "state": {
+          "estimate": "Szacunek",
+          "blocked": "Brak danych lub aktywny moduł",
+          "outside": "Wynik poza zakresem 0–100%",
+          "insufficient": "Za mała różnica temperatur lub brak czujnika",
+          "humidifying": "Aktywny nawilżacz",
+          "divergent": "Rozbieżność powyżej 15 p.p."
+        }
+      },
+      "monitor_electric_w": {
+        "name": "Pobór mocy elektrycznej"
+      },
+      "monitor_meter": {
+        "name": "Odczyt licznika energii"
+      },
+      "monitor_quality": {
+        "name": "Modbus skuteczność odczytów 24 h"
+      },
+      "monitor_errors": {
+        "name": "Modbus błędy odczytu 24 h"
+      },
+      "monitor_latency": {
+        "name": "Modbus średni czas odczytu 24 h"
+      },
+      "monitor_retries": {
+        "name": "Modbus retransmisje odczytów 24 h"
+      },
+      "monitor_recovered": {
+        "name": "Modbus odczyty odzyskane 24 h"
+      },
+      "monitor_heat_day": {
+        "name": "Odzysk energii dzisiaj"
+      },
+      "monitor_electric_day": {
+        "name": "Energia elektryczna dzisiaj"
+      },
+      "monitor_cost_day": {
+        "name": "Szacowany koszt G12w dzisiaj"
+      },
+      "monitor_ratio_day": {
+        "name": "Odzysk względem energii elektrycznej dzisiaj"
+      },
+      "monitor_heat_month": {
+        "name": "Odzysk energii w miesiącu"
+      },
+      "monitor_electric_month": {
+        "name": "Energia elektryczna w miesiącu"
+      },
+      "monitor_cost_month": {
+        "name": "Szacowany koszt G12w w miesiącu"
+      },
+      "monitor_ratio_month": {
+        "name": "Odzysk względem energii elektrycznej w miesiącu"
+      },
+      "monitor_heat_year": {
+        "name": "Odzysk energii w roku"
+      },
+      "monitor_electric_year": {
+        "name": "Energia elektryczna w roku"
+      },
+      "monitor_cost_year": {
+        "name": "Szacowany koszt G12w w roku"
+      },
+      "monitor_ratio_year": {
+        "name": "Odzysk względem energii elektrycznej w roku"
       }
     },
     "binary_sensor": {
@@ -434,7 +520,14 @@
           "has_humidifier": "Rekuperator ma nawilżacz",
           "has_maxicontrol": "Rekuperator ma panele pokojowe maxiCONTROL",
           "scan_interval": "Częstotliwość odpytywania (sekundy)",
-          "configure_registers": "Ponownie skonfiguruj adresy i nazwy rejestrów"
+          "configure_registers": "Ponownie skonfiguruj adresy i nazwy rejestrów",
+          "supply_source": "Nawiew do obliczeń odzysku",
+          "external_temp": "Temperatura zewnętrznej encji nawiewu (°C)",
+          "power_entity": "Pobór mocy centrali (W lub kW)",
+          "energy_entity": "Licznik energii centrali (Wh lub kWh)",
+          "pump_entity": "Praca pompy ciepła (ON wstrzymuje obliczenia)",
+          "peak_price": "G12w – strefa droga (PLN/kWh)",
+          "low_price": "G12w – strefa tania (PLN/kWh)"
         }
       },
       "registers": {
@@ -588,6 +681,9 @@
           }
         }
       }
+    },
+    "error": {
+      "missing_temperature": "Wybierz czujnik temperatury w °C."
     }
   },
   "selector": {

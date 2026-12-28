@@ -261,6 +261,92 @@
       },
       "heat_recovery_energy": {
         "name": "Recovered energy"
+      },
+      "monitor_supply_ratio": {
+        "name": "Unclipped supply efficiency"
+      },
+      "monitor_extract_ratio": {
+        "name": "Extract efficiency"
+      },
+      "monitor_temperature_gap": {
+        "name": "Factory supply minus EXTRA TEMP"
+      },
+      "monitor_supply_w": {
+        "name": "Supply thermal power"
+      },
+      "monitor_extract_w": {
+        "name": "Extract thermal power"
+      },
+      "monitor_balance": {
+        "name": "Supply minus extract power"
+      },
+      "monitor_reliability": {
+        "name": "Recovery assessment",
+        "state": {
+          "estimate": "Estimate",
+          "blocked": "Missing input or active module",
+          "outside": "Outside 0–100%",
+          "insufficient": "Small temperature difference or missing sensor",
+          "humidifying": "Humidifier active",
+          "divergent": "Difference above 15 percentage points"
+        }
+      },
+      "monitor_electric_w": {
+        "name": "Electric power"
+      },
+      "monitor_meter": {
+        "name": "Energy meter reading"
+      },
+      "monitor_quality": {
+        "name": "Modbus read success 24 h"
+      },
+      "monitor_errors": {
+        "name": "Modbus read errors 24 h"
+      },
+      "monitor_latency": {
+        "name": "Modbus average read time 24 h"
+      },
+      "monitor_retries": {
+        "name": "Modbus read retransmissions 24 h"
+      },
+      "monitor_recovered": {
+        "name": "Modbus recovered reads 24 h"
+      },
+      "monitor_heat_day": {
+        "name": "Recovered energy today"
+      },
+      "monitor_electric_day": {
+        "name": "Electric energy today"
+      },
+      "monitor_cost_day": {
+        "name": "Estimated G12w cost today"
+      },
+      "monitor_ratio_day": {
+        "name": "Recovery to electricity ratio today"
+      },
+      "monitor_heat_month": {
+        "name": "Recovered energy this month"
+      },
+      "monitor_electric_month": {
+        "name": "Electric energy this month"
+      },
+      "monitor_cost_month": {
+        "name": "Estimated G12w cost this month"
+      },
+      "monitor_ratio_month": {
+        "name": "Recovery to electricity ratio this month"
+      },
+      "monitor_heat_year": {
+        "name": "Recovered energy this year"
+      },
+      "monitor_electric_year": {
+        "name": "Electric energy this year"
+      },
+      "monitor_cost_year": {
+        "name": "Estimated G12w cost this year"
+      },
+      "monitor_ratio_year": {
+        "name": "Recovery to electricity ratio this year"
       }
     },
     "binary_sensor": {
@@ -434,7 +520,14 @@
           "has_humidifier": "Unit has a humidifier",
           "has_maxicontrol": "Unit has maxiCONTROL room panels",
           "scan_interval": "Polling interval (seconds)",
-          "configure_registers": "Reconfigure register addresses and names"
+          "configure_registers": "Reconfigure register addresses and names",
+          "supply_source": "Recovery supply source",
+          "external_temp": "External supply temperature (°C)",
+          "power_entity": "Unit electrical power (W or kW)",
+          "energy_entity": "Energy meter (Wh or kWh)",
+          "pump_entity": "Heat pump running (ON suspends calculation)",
+          "peak_price": "G12w peak (PLN/kWh)",
+          "low_price": "G12w off-peak (PLN/kWh)"
         }
       },
       "registers": {
@@ -588,6 +681,9 @@
           }
         }
       }
+    },
+    "error": {
+      "missing_temperature": "Choose a temperature sensor in °C."
     }
   },
   "selector": {

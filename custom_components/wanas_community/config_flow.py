@@ -15,6 +15,7 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
+from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 from pymodbus.client import AsyncModbusTcpClient, AsyncModbusUdpClient
 from pymodbus.framer import FramerType
 
@@ -60,6 +61,10 @@ DATA_SCHEMA = vol.Schema(
 )
 
 
+INPUTS = {"external_temp": "sensor", "power_entity": "sensor", "energy_entity": "sensor",
+          "pump_entity": "binary_sensor"}
+
+
 def _options_schema(current: dict) -> vol.Schema:
     """Schema for the fitted modules and the polling interval."""
     return vol.Schema(
@@ -70,6 +75,14 @@ def _options_schema(current: dict) -> vol.Schema:
                 CONF_SCAN_INTERVAL,
                 default=current.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             ): vol.All(int, vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)),
+            vol.Required("supply_source", default=current.get("supply_source", "factory")):
+                vol.In({"factory": "WANAS (6)", "extra": "EXTRA TEMP (29)", "external": "Home Assistant"}),
+            **{vol.Optional(key, description={"suggested_value": current[key]} if key in current else {}):
+               EntitySelector(EntitySelectorConfig(domain=domain)) for key, domain in INPUTS.items()},
+            vol.Required("peak_price", default=current.get("peak_price", 1.299)):
+                vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+            vol.Required("low_price", default=current.get("low_price", 0.649)):
+                vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
             vol.Optional(CONF_CONFIGURE_REGISTERS, default=False): bool,
         }
     )
@@ -180,10 +193,16 @@ class WanasOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Show and store the module checkboxes."""
         if user_input is not None:
+            if user_input.get("supply_source") == "external" and not user_input.get("external_temp"):
+                return self.async_show_form(step_id="init", data_schema=_options_schema(user_input),
+                                            errors={"external_temp": "missing_temperature"})
             configure_registers = user_input.pop(CONF_CONFIGURE_REGISTERS, False)
             # async_create_entry replaces options wholesale, so merge - otherwise
             # saving this form would drop the register overrides.
             self._options = {**self.config_entry.options, **user_input}
+            for key in INPUTS:
+                if not user_input.get(key):
+                    self._options.pop(key, None)
             if configure_registers:
                 return await self.async_step_registers()
             return self.async_create_entry(data=self._options)
@@ -196,7 +215,7 @@ class WanasOptionsFlow(OptionsFlow):
         current[CONF_SCAN_INTERVAL] = entry.options.get(
             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
         )
-        return self.async_show_form(step_id="init", data_schema=_options_schema(current))
+        return self.async_show_form(step_id="init", data_schema=_options_schema({**entry.options, **current}))
 
     async def async_step_registers(
         self, user_input: dict[str, Any] | None = None

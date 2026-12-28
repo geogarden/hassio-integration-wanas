@@ -33,10 +33,12 @@ class Recovery:
     efficiency: float | None  # %, 0-100, None when indoor and outdoor are too close
     mode: str  # heating or cooling
     delta: float  # K the supply air gained (heating) or lost (cooling)
+    supply_ratio: float | None
+    extract_ratio: float | None
     extract_power: float | None  # W from the extract side, None without its readings
 
 
-def _valid(value: float | None) -> bool:
+def valid_temperature(value: float | None) -> bool:
     return value is not None and MIN_VALID_TEMPERATURE <= value <= MAX_VALID_TEMPERATURE
 
 
@@ -54,7 +56,7 @@ def compute(
     heater, cooler or ground loop running, the supply temperature no longer measures the
     exchanger alone.
     """
-    if not (_valid(outdoor) and _valid(supply) and _valid(indoor)) or supply_airflow is None:
+    if not (valid_temperature(outdoor) and valid_temperature(supply) and valid_temperature(indoor)) or supply_airflow is None:
         return None
     assert outdoor is not None and supply is not None and indoor is not None
     drive = indoor - outdoor
@@ -65,12 +67,15 @@ def compute(
     delta = max(0.0, sign * (supply - outdoor))
     power = AIR_HEAT_CAPACITY * max(0.0, supply_airflow) * delta
 
-    efficiency = None
+    supply_ratio = extract_ratio = efficiency = None
     if abs(drive) >= MIN_EFFICIENCY_DELTA:
+        supply_ratio = round(100 * (supply - outdoor) / drive, 2)
+        if valid_temperature(exhaust):
+            extract_ratio = round(100 * (indoor - exhaust) / drive, 2)
         efficiency = max(0.0, min(100.0, 100 * (supply - outdoor) / drive))
 
     extract_power = None
-    if _valid(exhaust) and exhaust_airflow is not None:
+    if valid_temperature(exhaust) and exhaust_airflow is not None:
         assert exhaust is not None
         extract_power = AIR_HEAT_CAPACITY * max(0.0, exhaust_airflow) * max(
             0.0, sign * (indoor - exhaust)
@@ -78,6 +83,8 @@ def compute(
 
     return Recovery(
         power=round(power),
+        supply_ratio=supply_ratio,
+        extract_ratio=extract_ratio,
         efficiency=None if efficiency is None else round(efficiency),
         mode=mode,
         delta=round(delta, 1),

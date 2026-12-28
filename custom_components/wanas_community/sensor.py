@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from math import isfinite
 
 from homeassistant.components.sensor import (
     RestoreSensor,
@@ -17,6 +18,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
+from .accounting import PERIODS, Ledger
 from .clock import decode_clock
 from .const import (
     BINARY_SENSOR_DESCRIPTIONS,
@@ -31,7 +33,7 @@ from .const import (
 )
 from .coordinator import WanasCoordinator
 from .entity import device_info, device_key, schedule_entity_available
-from .recovery import Recovery, compute
+from .recovery import Recovery, compute, valid_temperature
 from .schedule import DAY_MINUTES, day_periods, summary
 
 # Read-only, values come from the coordinator.
@@ -56,6 +58,10 @@ async def async_setup_entry(
     entities.append(WanasRecoveryPowerSensor(coordinator, entry))
     entities.append(WanasRecoveryEfficiencySensor(coordinator, entry))
     entities.append(WanasRecoveredEnergySensor(coordinator, entry))
+    monitor = Monitor(coordinator)
+    monitor.update()
+    entry.async_on_unload(coordinator.async_add_listener(monitor.update))
+    entities.extend(Metric(monitor, entry, key, unit) for key, unit in UNITS.items())
     async_add_entities(entities)
 
 
@@ -252,6 +258,31 @@ _SENSORS = {desc.key: desc for desc in SENSOR_DESCRIPTIONS}
 _BINARY_SENSORS = {desc.key: desc for desc in BINARY_SENSOR_DESCRIPTIONS}
 
 
+def reading(c, key):
+    desc = _SENSORS[key]
+    address = c.registers.get(f"{key}_address", desc.address)
+    return WanasCoordinator.get_sensor_value(c.data or {}, address, desc.data_type, desc.scale)
+
+
+def external(c, key, units):
+    entity = c.monitor_options.get(key)
+    state = c.hass.states.get(entity) if entity else None
+    if not state or state.attributes.get("unit_of_measurement") not in units:
+        return None
+    try:
+        value = float(state.state) * units[state.attributes["unit_of_measurement"]]
+    except (ValueError, TypeError):
+        return None
+    return value if isfinite(value) else None
+
+
+def supply(c):
+    source = c.monitor_options.get("supply_source", "factory")
+    if source == "external":
+        return external(c, "external_temp", {"°C": 1})
+    return reading(c, "current_temperature" if source == "extra" else "supply_temperature")
+
+
 def current_recovery(coordinator: WanasCoordinator) -> Recovery | None:
     """Recovery from the last poll, or None when it is unknown or not happening."""
     data = coordinator.data
@@ -266,18 +297,17 @@ def current_recovery(coordinator: WanasCoordinator) -> Recovery | None:
         if state is None or state != 0:
             return None
 
-    def value(key: str) -> float | None:
-        desc = _SENSORS[key]
-        address = coordinator.registers.get(f"{key}_address", desc.address)
-        return WanasCoordinator.get_sensor_value(data, address, desc.data_type, desc.scale)
+    pump = coordinator.monitor_options.get("pump_entity")
+    if pump and not coordinator.hass.states.is_state(pump, "off"):
+        return None
 
     return compute(
-        outdoor=value("outdoor_temperature"),
-        supply=value("supply_temperature"),
-        indoor=value("indoor_temperature"),
-        supply_airflow=value("supply_airflow"),
-        exhaust=value("exhaust_temperature"),
-        exhaust_airflow=value("exhaust_airflow"),
+        outdoor=reading(coordinator, "outdoor_temperature"),
+        supply=supply(coordinator),
+        indoor=reading(coordinator, "indoor_temperature"),
+        supply_airflow=reading(coordinator, "supply_airflow"),
+        exhaust=reading(coordinator, "exhaust_temperature"),
+        exhaust_airflow=reading(coordinator, "exhaust_airflow"),
     )
 
 
@@ -392,3 +422,126 @@ class WanasRecoveredEnergySensor(_WanasRecoveryEntity, RestoreSensor):
 def _minutes(text: str) -> int:
     hours, _, minutes = text.partition(":")
     return int(hours) * 60 + int(minutes)
+
+
+UNITS = {
+    "supply_ratio": "%", "extract_ratio": "%", "temperature_gap": "K",
+    "supply_w": "W", "extract_w": "W", "balance": "W", "reliability": None,
+    "electric_w": "W", "meter": "kWh",
+    "quality": "%", "errors": None, "latency": "ms", "retries": None, "recovered": None,
+    **{f"{kind}_{period}": unit for period in PERIODS
+       for kind, unit in (("heat", "kWh"), ("electric", "kWh"), ("cost", "PLN"), ("ratio", None))},
+}
+
+
+class Monitor:
+    """One sampler per entry, independent of dashboard visibility."""
+
+    def __init__(self, coordinator):
+        self.coordinator = coordinator
+        self.ledger = Ledger()
+        self.ledger.db = coordinator.saved.setdefault("periods", {})
+        self.values = {}
+        self.last_save = None
+        self.details = {}
+
+    @callback
+    def update(self):
+        c = self.coordinator
+        now = dt_util.utcnow().timestamp()
+        values = c.stats.summary(now)
+        self.values = values
+        options = c.monitor_options
+        electric = external(c, "power_entity", {"W": 1, "kW": 1000})
+        if electric is not None and electric < 0:
+            electric = None
+        values["electric_w"] = electric
+        values["meter"] = external(c, "energy_entity", {"Wh": .001, "kWh": 1, "MWh": 1000})
+        r = current_recovery(c) if c.last_update_success else None
+        base = reading(c, "supply_temperature")
+        extra = reading(c, "current_temperature")
+        if c.last_update_success and valid_temperature(base) and valid_temperature(extra):
+            values["temperature_gap"] = round(base - extra, 2)
+        desc = _BINARY_SENSORS["humidifier_state"]
+        humid = (c.data or {}).get(c.registers.get("humidifier_state_address", desc.address))
+        if not c.has_feature(desc.feature):
+            humid = 0
+        self.details = {"source": options.get("supply_source", "factory"),
+                        "humidifier": humid, "pump_monitored": bool(options.get("pump_entity"))}
+        status = "blocked"
+        if r:
+            values.update(supply_w=r.power, extract_w=r.extract_power, supply_ratio=r.supply_ratio,
+                          extract_ratio=r.extract_ratio)
+            if r.extract_power is not None:
+                values["balance"] = r.power - r.extract_power
+            status = "estimate"
+            if r.supply_ratio is None or r.extract_ratio is None:
+                status = "insufficient"
+            elif not (0 <= r.supply_ratio <= 100 and 0 <= r.extract_ratio <= 100):
+                status = "outside"
+            elif humid == 1:
+                status = "humidifying"
+            elif abs(r.supply_ratio - r.extract_ratio) > 15:
+                status = "divergent"
+        values["reliability"] = status
+        prices = options.get("peak_price", 1.299), options.get("low_price", .649)
+        rows = self.ledger.add(now, r.power if r else None, electric, prices)
+        for period, row in zip(PERIODS, rows):
+            for kind in ("heat", "electric", "cost"):
+                coverage = "heat_s" if kind == "heat" else "electric_s"
+                if row[coverage]:
+                    values[f"{kind}_{period}"] = round(row[kind], 5)
+            if row["matched_electric"] > 0:
+                values[f"ratio_{period}"] = round(row["matched_heat"] / row["matched_electric"], 2)
+        if self.last_save != int(now // 60):
+            self.last_save = int(now // 60)
+            c.metrics_store.async_delay_save(lambda: c.saved, 5)
+
+
+class Metric(CoordinatorEntity, SensorEntity):
+    _attr_has_entity_name = True
+
+    def __init__(self, monitor, entry, key, unit):
+        super().__init__(monitor.coordinator)
+        self.monitor = monitor
+        self.key = key
+        self.entity_id = f"sensor.wanas_{key}"
+        self._attr_translation_key = f"monitor_{key}"
+        self._attr_unique_id = f"{device_key(entry)}_monitor_{key}"
+        self._attr_device_info = device_info(entry)
+        self._attr_native_unit_of_measurement = unit
+        if key == "reliability":
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = ["estimate", "blocked", "outside", "insufficient", "humidifying", "divergent"]
+        elif unit == "W":
+            self._attr_device_class = SensorDeviceClass.POWER
+        elif unit == "kWh":
+            self._attr_device_class = SensorDeviceClass.ENERGY
+        elif unit == "PLN":
+            self._attr_device_class = SensorDeviceClass.MONETARY
+        if key.startswith(("heat_", "electric_", "cost_")) and unit != "W":
+            self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+        elif key not in ("meter", "reliability"):
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def available(self):
+        return self.key in ("quality", "errors", "latency", "retries", "recovered") or super().available
+
+    @property
+    def native_value(self):
+        return self.monitor.values.get(self.key)
+
+    @property
+    def extra_state_attributes(self):
+        if self.key == "reliability":
+            return self.monitor.details
+        if self.key == "errors":
+            return {"reads": self.monitor.values["reads"]}
+        period = self.key.rsplit("_", 1)[-1]
+        if period in PERIODS:
+            row = self.monitor.ledger.db[period]
+            return {"period": row["key"], "heat_hours": round(row["heat_s"]/3600, 3),
+                    "electric_hours": round(row["electric_s"]/3600, 3),
+                    "matched_hours": round(row["matched_s"]/3600, 3)}
+        return None
