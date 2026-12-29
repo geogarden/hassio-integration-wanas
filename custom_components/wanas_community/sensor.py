@@ -33,6 +33,9 @@ from .const import (
 )
 from .coordinator import WanasCoordinator
 from .entity import device_info, device_key, schedule_entity_available
+from .evaporation import STATES as MAT_STATES
+from .evaporation import UNITS as EVAP_UNITS
+from .evaporation import Evaporation
 from .recovery import Recovery, compute, valid_temperature
 from .schedule import DAY_MINUTES, day_periods, summary
 
@@ -63,7 +66,7 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(monitor.update))
     entities.extend(Metric(monitor, entry, key, unit) for key, unit in UNITS.items()
                     if coordinator.monitor_options.get("combo_supply")
-                    or not key.startswith(("extra_", "factory_", "power_gap")))
+                    or not key.startswith(("extra_", "factory_", "power_gap", "evap_")))
     async_add_entities(entities)
 
 
@@ -438,6 +441,7 @@ def _minutes(text: str) -> int:
 
 
 UNITS = {
+    **EVAP_UNITS,
     "factory_ratio": "%", "extra_ratio": "%", "factory_w": "W", "extra_w": "W",
     "factory_balance": "W", "extra_balance": "W", "power_gap": "W",
     "supply_ratio": "%", "extract_ratio": "%", "temperature_gap": "K",
@@ -455,6 +459,7 @@ class Monitor:
     def __init__(self, coordinator):
         self.coordinator = coordinator
         self.ledger = Ledger()
+        self.evap = Evaporation(coordinator.saved)
         self.ledger.db = coordinator.saved.setdefault("periods", {})
         self.values = {}
         self.last_save = None
@@ -508,6 +513,12 @@ class Monitor:
         humid = (c.data or {}).get(c.registers.get("humidifier_state_address", desc.address))
         if not c.has_feature(desc.feature):
             humid = 0
+        if options.get("combo_supply"):
+            active = (bool(humid) if c.last_update_success and c.has_feature(desc.feature)
+                      and humid in (0, 1) else None)
+            gap = values.get("temperature_gap") if "power_gap" in values else None
+            values.update(self.evap.add(now, active, gap,
+                                        reading(c, "supply_airflow") if gap is not None else None))
         self.details = {"source": options.get("supply_source", "factory"),
                         "humidifier": humid, "pump_monitored": bool(options.get("pump_entity"))}
         status = "blocked"
@@ -552,7 +563,10 @@ class Metric(CoordinatorEntity, SensorEntity):
         self._attr_unique_id = f"{device_key(entry)}_monitor_{key}"
         self._attr_device_info = device_info(entry)
         self._attr_native_unit_of_measurement = unit
-        if key == "reliability":
+        if key == "evap_mat":
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = MAT_STATES
+        elif key == "reliability":
             self._attr_device_class = SensorDeviceClass.ENUM
             self._attr_options = ["estimate", "blocked", "outside", "insufficient", "humidifying", "divergent"]
         elif unit == "W":
@@ -561,9 +575,13 @@ class Metric(CoordinatorEntity, SensorEntity):
             self._attr_device_class = SensorDeviceClass.ENERGY
         elif unit == "PLN":
             self._attr_device_class = SensorDeviceClass.MONETARY
-        if key.startswith(("heat_", "electric_", "cost_")) and unit != "W":
+        if key in ("evap_runtime_day", "evap_off_minutes"):
+            self._attr_device_class = SensorDeviceClass.DURATION
+        if key in ("evap_day", "evap_month", "evap_year", "evap_runtime_day", "evap_energy_day"):
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
-        elif key not in ("meter", "reliability"):
+        elif key.startswith(("heat_", "electric_", "cost_")) and unit != "W":
+            self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+        elif key not in ("meter", "reliability", "evap_mat"):
             self._attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
@@ -576,6 +594,8 @@ class Metric(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
+        if self.key in EVAP_UNITS:
+            return self.monitor.evap.details if self.key == "evap_mat" else None
         if self.key == "electric_w":
             return self.monitor.power_details
         if self.key == "reliability":

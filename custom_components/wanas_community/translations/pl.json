@@ -368,6 +368,40 @@
       },
       "monitor_power_gap": {
         "name": "Różnica mocy przed i za nawilżaczem"
+      },
+      "monitor_evap_power": {
+        "name": "Chłodzenie ewaporacyjne (szacunek)"
+      },
+      "monitor_evap_rate": {
+        "name": "Tempo odparowania (szacunek)"
+      },
+      "monitor_evap_day": {
+        "name": "Odparowanie dzisiaj (szacunek)"
+      },
+      "monitor_evap_month": {
+        "name": "Odparowanie w miesiącu (szacunek)"
+      },
+      "monitor_evap_year": {
+        "name": "Odparowanie w roku (szacunek)"
+      },
+      "monitor_evap_energy_day": {
+        "name": "Energia chłodzenia dzisiaj (szacunek)"
+      },
+      "monitor_evap_runtime_day": {
+        "name": "Czas pracy nawilżacza dzisiaj"
+      },
+      "monitor_evap_mat": {
+        "name": "Stan maty (szacunek)",
+        "state": {
+          "dry": "Prawdopodobnie sucha",
+          "wetting": "Zwilżanie",
+          "stable": "Stabilne nawilżanie",
+          "drying": "Możliwe wysychanie",
+          "uncertain": "Brak pewności"
+        }
+      },
+      "monitor_evap_off_minutes": {
+        "name": "Czas od wyłączenia nawilżacza"
       }
     },
     "binary_sensor": {

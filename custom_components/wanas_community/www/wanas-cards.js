@@ -14,7 +14,7 @@
  * restart the airflow animation each time.
  */
 
-const VERSION = "4.1.4";
+const VERSION = "4.3.0";
 // Escapes a value for an innerHTML template: config strings, entity states and error text
 // must never be read as markup.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -264,6 +264,11 @@ class WanasCard extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const { map } = wanasEntities(hass, this._config?.device_id);
     this._e = map;
+    if (this._built && !this._config.compact && !!this._id("sensor","monitor_evap_mat") !== !!this.shadowRoot.getElementById("tab-evap")) {
+      this._built = false;
+      this._activeTab = "overview";
+      this._scheduleCard = null;
+    }
     if (!this._built) this._build();
     this._update();
     if (this._scheduleCard) this._scheduleCard.hass = hass;
@@ -308,6 +313,14 @@ class WanasCard extends HTMLElement {
     };
     const readouts = READOUTS.filter((k) => shown.has(k)).map((k) => tiles[k]).join("");
     const title = o("hide_title") ? "" : `<h2>${esc(c.title || t.unit)}</h2>`;
+    const pl = t === TEXT.pl;
+    const humidTab = !!this._id("sensor", "monitor_evap_mat");
+    const display = [
+      ["power","Chłodzenie","Cooling"], ["rate","Odparowanie","Evaporation"],
+      ["day","Woda dziś","Water today"], ["energy_day","Chłodzenie dziś","Cooling today"],
+      ["month","Woda w miesiącu","Water this month"], ["year","Woda w roku","Water this year"],
+      ["runtime_day","Praca dziś","Runtime today"], ["off_minutes","Od wyłączenia","Since stop"]
+    ];
     const hasFunctions = o("show_modules") || o("show_timed");
     const hasSchedule = o("show_now");
     root.innerHTML = `<style>${SHARED_CSS}
@@ -316,6 +329,14 @@ class WanasCard extends HTMLElement {
         color: var(--primary-text-color); }
       .head { align-items: center; } .head h2 { font-size: 18px; font-variant: normal; text-transform: none; letter-spacing: .035em; }
       .head .sub { font-size: 12px; } .head:empty { display:none; }
+      #panel-evap .pad {display:flex;gap:12px;align-items:center;color:#46c3cf;background:#32bec015;border-radius:16px;padding:14px;cursor:pointer}
+      #panel-evap strong {display:block;font-size:18px}
+      #panel-evap .r {border:0;font:inherit;text-align:left;color:inherit;padding:12px}
+      #panel-evap .v {font-size:clamp(16px,5cqw,22px);overflow-wrap:anywhere}
+      #panel-evap .r:nth-child(2) {color:#41c6ba}
+      #panel-evap .r:first-child {color:var(--wc-accent)}
+      #panel-evap p {font-size:12px;color:var(--wc-soft);line-height:1.55}
+      #evapTemps {margin:18px 0;font-size:14px;text-align:center}
       .tabs { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--wc-line); padding-bottom:10px; margin:18px 0; }
       .tabs button { font:inherit; font-size:13px; border:0; border-radius:10px; background:transparent; color:var(--wc-soft); padding:10px 12px; cursor:pointer; min-height:40px; }
       .tabs button[aria-selected="true"] { color:var(--wc-accent); background:color-mix(in srgb,var(--wc-accent) 13%,transparent); }
@@ -358,12 +379,13 @@ class WanasCard extends HTMLElement {
     </style>
     <ha-card class="${o("animate") ? "" : "static"}">
       <div class="head">${title}${o("show_clock") ? '<span class="sub" id="clock"></span>' : ""}</div>
-      ${hasFunctions || hasSchedule ? `<nav class="tabs" role="tablist" aria-label="${t.unit}">
+      ${hasFunctions || hasSchedule || humidTab ? `<nav class="tabs" role="tablist" aria-label="${t.unit}">
         <button type="button" id="tab-overview" role="tab" aria-controls="panel-overview" aria-selected="true" data-tab="overview">${t.overview}</button>
+        ${humidTab ? `<button type="button" id="tab-evap" role="tab" aria-controls="panel-evap" aria-selected="false" data-tab="evap">${pl ? "Nawilżacz" : "Humidifier"}</button>` : ""}
         ${hasFunctions ? `<button type="button" id="tab-functions" role="tab" aria-controls="panel-functions" aria-selected="false" data-tab="functions">${t.moduleFunctions}</button>` : ""}
         ${hasSchedule ? `<button type="button" id="tab-schedule" role="tab" aria-controls="panel-schedule" aria-selected="false" data-tab="schedule">${t.schedule}</button>` : ""}
       </nav>` : ""}
-      <div id="panel-overview" ${hasFunctions || hasSchedule ? 'role="tabpanel" aria-labelledby="tab-overview"' : ""}>
+      <div id="panel-overview" ${hasFunctions || hasSchedule || humidTab ? 'role="tabpanel" aria-labelledby="tab-overview"' : ""}>
       ${o("show_diagram") ? `<div class="sides"><span class="outdoor-side">${t.outsideHeading}</span><span class="home-side">${t.houseHeading}</span></div>
       <svg class="diagram" viewBox="0 -6 640 306" role="img" aria-label="${t.unit}">
         <defs>
@@ -398,6 +420,15 @@ class WanasCard extends HTMLElement {
       <div class="ov" id="ov" hidden><span class="tag" id="ovTag"></span><span id="ovText"></span></div>
       ${hasSchedule ? '<div class="now" id="now" hidden></div>' : ""}
       </div>
+      ${humidTab ? `<div id="panel-evap" role="tabpanel" aria-labelledby="tab-evap" hidden>
+        <div class="pad" data-k="monitor_evap_mat">
+          <ha-icon icon="mdi:water-outline"></ha-icon>
+          <div><small>${pl ? "Mata · szacunek" : "Pad · estimate"}</small><strong id="evapStatus"></strong></div>
+        </div>
+        <div id="evapTemps"></div>
+        <div class="ro">${display.map(([key,pol,en])=>`<button type="button" class="r" data-k="monitor_evap_${key}"><span class="k">${pl?pol:en}</span><span class="v" id="evap-${key}">—</span></button>`).join("")}</div>
+        <p>${pl ? "Woda i chłodzenie są szacowane na podstawie przepływu i różnicy temperatur. Liczniki obejmują tylko czas pomiarów." : "Water and cooling estimates use airflow and temperature drop. Totals cover measured intervals only."}</p>
+      </div>` : ""}
       ${hasFunctions ? `<div id="panel-functions" role="tabpanel" aria-labelledby="tab-functions" hidden>
         ${o("show_modules") ? `<div id="modsBox"><div class="label">${t.modules}</div><div class="chips" id="mods"></div></div>` : ""}
         ${o("show_timed") ? `<div id="timedBox"><div class="label">${t.timed}</div><div class="chips" id="timed"></div></div>` : ""}
@@ -489,6 +520,20 @@ class WanasCard extends HTMLElement {
     const attrs = h.states[this._id("sensor", "supply_temperature")]?.attributes;
     const combo = attrs?.combo_supply === true;
     const extra = s("current_temperature");
+    if (root.getElementById("evapStatus")) {
+      const pl = t === TEXT.pl;
+      const mat = h.states[this._id("sensor","monitor_evap_mat")];
+      const labels = pl ? {dry:"Prawdopodobnie sucha",wetting:"Zwilżanie",stable:"Stabilne nawilżanie",drying:"Możliwe wysychanie"} :
+        {dry:"Likely dry",wetting:"Wetting",stable:"Stable humidification",drying:"Possibly drying"};
+      $("evapStatus").textContent = labels[mat?.state] || (pl?"Brak pewności":"Uncertain");
+      $("evapTemps").textContent = (pl?"Przed ":"Before ") + fmtTemp(sup) + "  →  " + (pl?"Za ":"After ") + fmtTemp(extra);
+      for (const tile of root.querySelectorAll("#panel-evap .ro button")) {
+        const key = tile.dataset.k, value = s(key);
+        const unit = h.states[this._id("sensor",key)]?.attributes?.unit_of_measurement || "";
+        const digits = unit === "W" || unit === "min" ? 0 : unit === "h" ? 2 : 3;
+        tile.querySelector(".v").textContent = value == null ? "—" : value.toLocaleString(pl?"pl-PL":"en-US",{maximumFractionDigits:digits})+" "+unit;
+      }
+    }
     const delivered = combo ? extra : sup;
     const gear = s("supply_fan_speed") ?? 0, flowS = s("supply_airflow"), flowE = s("exhaust_airflow"), filter = s("filter_replacement");
     const bypass = on("binary_sensor", "bypass_state") || on("switch", "bypass");

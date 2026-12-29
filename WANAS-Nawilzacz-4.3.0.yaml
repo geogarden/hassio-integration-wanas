@@ -1,0 +1,296 @@
+title: Nawilżacz
+path: wanas-nawilzacz
+icon: mdi:water-outline
+type: sections
+theme: Selfa Granat
+max_columns: 3
+sections:
+- type: grid
+  cards:
+  - type: custom:mushroom-title-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    title: WANAS 430 XF
+    subtitle: COMBO · temperatury nawiewu
+  - type: custom:wanas-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    hide_title: true
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Temperatura · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 1
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: false
+      labels: true
+      legend: true
+      state: false
+      points: false
+    entities:
+    - entity: sensor.wanas_rekuperator_temperatura_nawiewu
+      name: Przed · R6
+      color: '#ffb454'
+    - entity: sensor.wanas_rekuperator_temperatura_dodatkowa
+      name: Za · R29
+      color: '#52ddcc'
+- type: grid
+  cards:
+  - type: custom:mushroom-title-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    title: Mata ewaporacyjna
+    subtitle: Szacunek na podstawie R6 i R29
+  - type: custom:mushroom-entity-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    entity: sensor.wanas_evap_mat
+    name: Stan maty · szacunek
+    icon: mdi:water-outline
+    icon_color: teal
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-entity-card
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    entity: sensor.wanas_evap_power
+    name: Chłodzenie
+    icon: mdi:snowflake
+    icon_color: teal
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-entity-card
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    entity: sensor.wanas_evap_rate
+    name: Odparowanie
+    icon: mdi:water
+    icon_color: teal
+    tap_action:
+      action: more-info
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Moc chłodzenia · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 1
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: true
+      labels: true
+      legend: false
+      state: true
+      points: false
+    entities:
+    - entity: sensor.wanas_evap_power
+      name: Chłodzenie
+      color: '#59caff'
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Tempo odparowania · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 3
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: true
+      labels: true
+      legend: false
+      state: true
+      points: false
+    entities:
+    - entity: sensor.wanas_evap_rate
+      name: Woda
+      color: '#52ddcc'
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Różnica temperatur · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 1
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: true
+      labels: true
+      legend: false
+      state: true
+      points: false
+    entities:
+    - entity: sensor.wanas_temperature_gap
+      name: Przed − za
+      color: '#ffb454'
+- type: grid
+  cards:
+  - type: custom:mushroom-title-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    title: Woda i czas pracy
+    subtitle: Sumy od rozpoczęcia pomiarów
+  - type: custom:mushroom-entity-card
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    entity: sensor.wanas_evap_day
+    name: Woda dziś
+    icon: mdi:water
+    icon_color: teal
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-entity-card
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    entity: sensor.wanas_evap_energy_day
+    name: Chłodzenie dziś
+    icon: mdi:snowflake
+    icon_color: teal
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-entity-card
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    entity: sensor.wanas_evap_month
+    name: Woda · miesiąc
+    icon: mdi:calendar-month
+    icon_color: teal
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-entity-card
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    entity: sensor.wanas_evap_year
+    name: Woda · rok
+    icon: mdi:calendar
+    icon_color: teal
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-entity-card
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    entity: sensor.wanas_evap_runtime_day
+    name: Praca dziś
+    icon: mdi:timer
+    icon_color: teal
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-entity-card
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    entity: sensor.wanas_evap_off_minutes
+    name: Od wyłączenia
+    icon: mdi:timer-off
+    icon_color: teal
+    tap_action:
+      action: more-info
+  - type: statistics-graph
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    title: Odparowanie · 14 dni
+    period: day
+    days_to_show: 14
+    chart_type: bar
+    stat_types:
+    - change
+    entities:
+    - entity: sensor.wanas_evap_year
+      name: Szacunek w litrach
+  - type: markdown
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    content: '**Jak czytać wyniki**
+
+
+      Odparowanie to szacunek. Nie obejmuje wody odprowadzanej do odpływu. Chłodzenie oznacza spadek mocy cieplnej powietrza na odcinku maty.
+      Pobór prądu centrali pokazuje poniższy wykres.'
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Pobór centrali · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 1
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: true
+      labels: true
+      legend: false
+      state: true
+      points: false
+    entities:
+    - entity: sensor.wanas_electric_w
+      name: Smart Rail
+      color: '#ffb454'

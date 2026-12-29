@@ -144,3 +144,28 @@ test('COMBO maps home supply and before humidifier to the right detail links', (
     assert.equal(root.getElementById('tExtra').textContent,'22,6°');
   }
 });
+
+test('COMBO humidity tab follows renamed sensors, disappears on removal and never sends commands',()=>{
+ const {card,hass,root,calls}=setup();
+ assert.equal(root.getElementById('tab-evap'),null);
+ const initial=hass.entities;
+ hass.entities={...initial};
+ for(const [key,state,unit] of [['mat','wetting',''],['rate',.251,'L/h'],['power',171,'W']]){
+  const id='sensor.renamed_evap_'+key;
+  hass.entities[id]={entity_id:id,translation_key:'monitor_evap_'+key,platform:'wanas_community',device_id:'wanas-device'};
+  hass.states[id]={state:String(state),attributes:{unit_of_measurement:unit}};
+ }
+ card.hass=hass;
+ root.getElementById('tab-evap').click();
+ assert.equal(root.getElementById('panel-evap').hidden,false);
+ assert.equal(root.getElementById('evapStatus').textContent,'Zwilżanie');
+ assert.equal(root.getElementById('evap-rate').textContent,'0,251 L/h');
+ assert.equal(root.getElementById('evap-power').textContent,'171 W');
+ hass.states['sensor.renamed_evap_power'].state='unavailable';card.hass=hass;
+ assert.equal(root.getElementById('evap-power').textContent,'—');
+ root.getElementById('tab-overview').click();
+ assert.equal(root.getElementById('panel-evap').hidden,true);
+ hass.entities=initial;card.hass=hass;
+ assert.equal(root.getElementById('tab-evap'),null);
+ assert.deepEqual(calls,[]);
+});

@@ -368,6 +368,40 @@
       },
       "monitor_power_gap": {
         "name": "Power difference across humidifier"
+      },
+      "monitor_evap_power": {
+        "name": "Evaporative cooling (estimate)"
+      },
+      "monitor_evap_rate": {
+        "name": "Evaporation rate (estimate)"
+      },
+      "monitor_evap_day": {
+        "name": "Evaporation today (estimate)"
+      },
+      "monitor_evap_month": {
+        "name": "Evaporation this month (estimate)"
+      },
+      "monitor_evap_year": {
+        "name": "Evaporation this year (estimate)"
+      },
+      "monitor_evap_energy_day": {
+        "name": "Cooling energy today (estimate)"
+      },
+      "monitor_evap_runtime_day": {
+        "name": "Humidifier runtime today"
+      },
+      "monitor_evap_mat": {
+        "name": "Pad condition (estimate)",
+        "state": {
+          "dry": "Likely dry",
+          "wetting": "Wetting",
+          "stable": "Stable humidification",
+          "drying": "Possibly drying",
+          "uncertain": "Uncertain"
+        }
+      },
+      "monitor_evap_off_minutes": {
+        "name": "Time since humidifier stopped"
       }
     },
     "binary_sensor": {
