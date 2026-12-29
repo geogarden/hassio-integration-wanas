@@ -14,7 +14,7 @@
  * restart the airflow animation each time.
  */
 
-const VERSION = "4.3.0";
+const VERSION = "4.3.1";
 // Escapes a value for an innerHTML template: config strings, entity states and error text
 // must never be read as markup.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -336,7 +336,21 @@ class WanasCard extends HTMLElement {
       #panel-evap .r:nth-child(2) {color:#41c6ba}
       #panel-evap .r:first-child {color:var(--wc-accent)}
       #panel-evap p {font-size:12px;color:var(--wc-soft);line-height:1.55}
-      #evapTemps {margin:18px 0;font-size:14px;text-align:center}
+      #evapTemps {display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;margin:15px 0;text-align:center;font-size:13px}
+      #evapTemps b {display:block;font-size:clamp(16px,5cqw,22px);margin-top:5px}
+      #evapTemps span:first-child {color:#ffb454}
+      #evapTemps span:last-child {color:#54dcca}
+      .mediaPad {height:72px;position:relative;background:repeating-linear-gradient(115deg,#41c6ba33 0 3px,transparent 3px 7px),repeating-linear-gradient(65deg,#41c6ba26 0 3px,transparent 3px 7px);border:1px solid #50bdbb99;border-radius:10px;overflow:hidden}
+      .mediaPad i {display:none;position:absolute;top:8px;left:45%;background:#61d9ff;width:7px;height:7px;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+      .mediaPad.running i {display:block;animation:drip 1.9s linear infinite}
+      .mediaPad i:first-child {left:16%;animation-delay:-.65s}
+      .mediaPad i:last-child {left:74%;animation-delay:-1.3s}
+      @keyframes drip {0%{opacity:0}20%,75%{opacity:1}100%{opacity:0;transform:translateY(53px) rotate(45deg)}}
+      .static .mediaPad i {animation:none}
+      @media(prefers-reduced-motion:reduce){.mediaPad.running i {animation:none}}
+      #projection {text-align:center;margin-top:12px;font-size:14px;color:var(--wc-soft)}
+      #panel-evap .ro button.full {grid-column:1/-1}
+      #panel-evap .pad {color:var(--pad-color,#8ca4bc)}
       .tabs { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--wc-line); padding-bottom:10px; margin:18px 0; }
       .tabs button { font:inherit; font-size:13px; border:0; border-radius:10px; background:transparent; color:var(--wc-soft); padding:10px 12px; cursor:pointer; min-height:40px; }
       .tabs button[aria-selected="true"] { color:var(--wc-accent); background:color-mix(in srgb,var(--wc-accent) 13%,transparent); }
@@ -425,8 +439,13 @@ class WanasCard extends HTMLElement {
           <ha-icon icon="mdi:water-outline"></ha-icon>
           <div><small>${pl ? "Mata · szacunek" : "Pad · estimate"}</small><strong id="evapStatus"></strong></div>
         </div>
-        <div id="evapTemps"></div>
+        <div id="evapTemps">
+          <span>${pl?"Przed":"Before"}<b id="padBefore"></b></span>
+          <div class="mediaPad" id="padGraphic" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span>${pl?"Za":"After"}<b id="padAfter"></b></span>
+        </div>
         <div class="ro">${display.map(([key,pol,en])=>`<button type="button" class="r" data-k="monitor_evap_${key}"><span class="k">${pl?pol:en}</span><span class="v" id="evap-${key}">—</span></button>`).join("")}</div>
+        <div id="projection"></div>
         <p>${pl ? "Woda i chłodzenie są szacowane na podstawie przepływu i różnicy temperatur. Liczniki obejmują tylko czas pomiarów." : "Water and cooling estimates use airflow and temperature drop. Totals cover measured intervals only."}</p>
       </div>` : ""}
       ${hasFunctions ? `<div id="panel-functions" role="tabpanel" aria-labelledby="tab-functions" hidden>
@@ -451,6 +470,7 @@ class WanasCard extends HTMLElement {
     }
     this._built = true;
     this._sig = "";
+    if (humidTab && c.initial_tab === "evap") this._selectTab("evap");
     this._playState();
   }
 
@@ -504,7 +524,7 @@ class WanasCard extends HTMLElement {
   _signature() {
     // Only the card's own entities decide whether anything needs patching.
     const a = this._hass.states[this._id("sensor", "supply_temperature")]?.attributes;
-    return [a?.combo_supply, a?.recovery_source].join(":") + "|" + Object.values(this._e).map((id) => this._hass.states[id]?.state).join("|") + "|" + Math.floor(Date.now() / 60000);
+    return [a?.combo_supply, a?.recovery_source, this._hass.states[this._id("sensor","monitor_evap_mat")]?.attributes?.humidifier_on].join(":") + "|" + Object.values(this._e).map((id) => this._hass.states[id]?.state).join("|") + "|" + Math.floor(Date.now() / 60000);
   }
 
   _update() {
@@ -526,12 +546,33 @@ class WanasCard extends HTMLElement {
       const labels = pl ? {dry:"Prawdopodobnie sucha",wetting:"Zwilżanie",stable:"Stabilne nawilżanie",drying:"Możliwe wysychanie"} :
         {dry:"Likely dry",wetting:"Wetting",stable:"Stable humidification",drying:"Possibly drying"};
       $("evapStatus").textContent = labels[mat?.state] || (pl?"Brak pewności":"Uncertain");
-      $("evapTemps").textContent = (pl?"Przed ":"Before ") + fmtTemp(sup) + "  →  " + (pl?"Za ":"After ") + fmtTemp(extra);
+      $("padBefore").textContent = fmtTemp(sup);
+      $("padAfter").textContent = fmtTemp(extra);
+      const running = mat?.attributes?.humidifier_on === true && !["unknown","unavailable"].includes(mat.state);
+      $("padGraphic").classList.toggle("running",running);
+      const tint = {dry:"#a7bacc",wetting:"#59caff",stable:"#4cdaba",drying:"#ffb454"};
+      $("panel-evap").style.setProperty("--pad-color",tint[mat?.state] || "#a7bacc");
+      const fmt = (v,n) => v.toLocaleString(pl?"pl-PL":"en-US",{maximumFractionDigits:n});
+      const water = v => v < 1 ? fmt(v*1000,0)+" ml" : fmt(v,2)+" l";
+      const rate = s("monitor_evap_rate");
+      $("projection").textContent = rate == null ? "" :
+        (pl?"Przy stałym tempie · ":"At a constant rate · ")+water(rate*24)+" / 24 h";
+      const off = s("monitor_evap_off_minutes");
       for (const tile of root.querySelectorAll("#panel-evap .ro button")) {
         const key = tile.dataset.k, value = s(key);
         const unit = h.states[this._id("sensor",key)]?.attributes?.unit_of_measurement || "";
-        const digits = unit === "W" || unit === "min" ? 0 : unit === "h" ? 2 : 3;
-        tile.querySelector(".v").textContent = value == null ? "—" : value.toLocaleString(pl?"pl-PL":"en-US",{maximumFractionDigits:digits})+" "+unit;
+        tile.hidden = key === "monitor_evap_off_minutes" && (running || off == null);
+        tile.classList.toggle("full",key === "monitor_evap_runtime_day" && (running || off == null));
+        let label = "—";
+        if (value != null) {
+          if (key === "monitor_evap_runtime_day") {
+            const sec = Math.round(value*3600);
+            label = [Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,"0")).join(":");
+          } else if (key === "monitor_evap_rate") label = fmt(value*1000,0)+" ml/h";
+          else if (unit === "L") label = water(value);
+          else label = fmt(value,unit==="kWh"?3:0)+" "+unit;
+        }
+        tile.querySelector(".v").textContent = label;
       }
     }
     const delivered = combo ? extra : sup;
@@ -1069,8 +1110,49 @@ class WanasCardEditor extends HTMLElement {
 // Lovelace shows "Configuration error" on some page loads. <home-assistant> is defined
 // after the polyfill is in place, so wait for it and define on whatever registry is
 // current then.
+// Resolve the room sensors by device and translation key, including renamed entities.
+class WanasHumidity extends HTMLElement {
+  setConfig(config) { this.config = config; this.signature = null; }
+  getGridOptions() { return {columns:12,rows:"auto"}; }
+  set hass(h) {
+    this.latest = h;
+    const {map} = wanasEntities(h,this.config?.device_id);
+    const pl = lang(h) === TEXT.pl;
+    const series = [
+      ["room_humidity",pl?"Pokój":"Room","#54dcca"],
+      ["bathroom_1_humidity",pl?"Łazienka 1":"Bath 1","#ffb454"],
+      ["bathroom_2_humidity",pl?"Łazienka 2":"Bath 2","#61b7ff"]
+    ].map(([k,name,color])=>({entity:map["sensor:"+k],name,color})).filter(x=>x.entity);
+    const sig = JSON.stringify(series);
+    if (sig !== this.signature) {
+      this.signature = sig;
+      this.graph = null;
+      this.replaceChildren();
+      if (!series.length) {
+        this.textContent = pl?"Brak czujników wilgotności WANAS":"No WANAS humidity sensors";
+        return;
+      }
+      const registry = window.customElements;
+      if (!registry.get("mini-graph-card")) {
+        this.textContent = pl?"Wymagana karta mini-graph-card":"Requires mini-graph-card";
+        if (!this.waiting) this.waiting = registry.whenDefined("mini-graph-card").then(()=>{
+          this.signature = null;
+          this.hass = this.latest;
+        });
+        return;
+      }
+      this.graph = document.createElement("mini-graph-card");
+      this.graph.setConfig({type:"custom:mini-graph-card",name:pl?"Wilgotność · 24 h":"Humidity · 24 h",
+        entities:series,hours_to_show:24,points_per_hour:6,decimals:1,height:135,line_width:3,
+        show:{legend:true,labels:true,fill:false,state:false,points:false}});
+      this.append(this.graph);
+    }
+    if (this.graph) this.graph.hass = h;
+  }
+}
 function defineCards() {
   const registry = window.customElements;
+  if (!registry.get("wanas-humidity")) registry.define("wanas-humidity", WanasHumidity);
   if (!registry.get("wanas-card")) registry.define("wanas-card", WanasCard);
   if (!registry.get("wanas-schedule-card")) registry.define("wanas-schedule-card", WanasScheduleCard);
   if (!registry.get("wanas-card-editor")) registry.define("wanas-card-editor", WanasCardEditor);

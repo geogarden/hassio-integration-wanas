@@ -159,7 +159,7 @@ test('COMBO humidity tab follows renamed sensors, disappears on removal and neve
  root.getElementById('tab-evap').click();
  assert.equal(root.getElementById('panel-evap').hidden,false);
  assert.equal(root.getElementById('evapStatus').textContent,'Zwilżanie');
- assert.equal(root.getElementById('evap-rate').textContent,'0,251 L/h');
+ assert.equal(root.getElementById('evap-rate').textContent,'251 ml/h');
  assert.equal(root.getElementById('evap-power').textContent,'171 W');
  hass.states['sensor.renamed_evap_power'].state='unavailable';card.hass=hass;
  assert.equal(root.getElementById('evap-power').textContent,'—');
@@ -168,4 +168,42 @@ test('COMBO humidity tab follows renamed sensors, disappears on removal and neve
  hass.entities=initial;card.hass=hass;
  assert.equal(root.getElementById('tab-evap'),null);
  assert.deepEqual(calls,[]);
+});
+
+test('humidifier view honours hidden diagram, runtime and observed pump state',()=>{
+ const {card,hass,root}=setup({initial_tab:'evap',show_diagram:false});
+ hass.entities={...hass.entities};
+ for(const [key,state,unit] of [['mat','stable',''],['rate',.1476,'L/h'],['day',.02803,'L'],['runtime_day',.13,'h'],['off_minutes','unknown','min']]){
+  const id='sensor.test_'+key;
+  hass.entities[id]={entity_id:id,translation_key:'monitor_evap_'+key,platform:'wanas_community',device_id:'wanas-device'};
+  hass.states[id]={state:String(state),attributes:{unit_of_measurement:unit,humidifier_on:true}};
+ }
+ card.hass=hass;
+ assert.equal(root.querySelector('.diagram'),null);
+ assert.equal(root.getElementById('panel-evap').hidden,false);
+ assert.equal(root.getElementById('evap-day').textContent,'28 ml');
+ assert.equal(root.getElementById('evap-runtime_day').textContent,'00:07:48');
+ assert.match(root.getElementById('projection').textContent,/3,54 l/);
+ assert.equal(root.getElementById('evap-off_minutes').parentElement.hidden,true);
+ assert.ok(root.querySelector('.mediaPad.running'));
+ hass.states['sensor.test_mat'].attributes.humidifier_on=false;
+ hass.states['sensor.test_off_minutes'].state='1';
+ card.hass=hass;
+ assert.equal(root.querySelector('.mediaPad.running'),null);
+ assert.equal(root.getElementById('evap-off_minutes').parentElement.hidden,false);
+});
+test('24 hour humidity graph follows the selected device and renamed room sensors',()=>{
+ const {window,hass}=setup();
+ window.customElements.define('mini-graph-card',class extends window.HTMLElement {setConfig(c){this.config=c;}});
+ const card=window.document.createElement('wanas-humidity');
+ card.setConfig({device_id:'wanas-device'});
+ hass.entities={...hass.entities};
+ for(const key of ['room_humidity','bathroom_1_humidity','bathroom_2_humidity']){
+  const id='sensor.renamed_'+key;
+  hass.entities[id]={entity_id:id,translation_key:key,platform:'wanas_community',device_id:'wanas-device'};
+ }
+ card.hass=hass;
+ assert.equal(card.graph.config.hours_to_show,24);
+ assert.equal(card.graph.config.entities.length,3);
+ assert.equal(card.graph.config.entities[0].entity,'sensor.renamed_room_humidity');
 });

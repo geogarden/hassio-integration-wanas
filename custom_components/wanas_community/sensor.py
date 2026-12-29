@@ -18,7 +18,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .accounting import PERIODS, Ledger
+from .accounting import PERIODS, ZONE, Ledger
 from .clock import decode_clock
 from .const import (
     BINARY_SENSOR_DESCRIPTIONS,
@@ -579,10 +579,21 @@ class Metric(CoordinatorEntity, SensorEntity):
             self._attr_device_class = SensorDeviceClass.DURATION
         if key in ("evap_day", "evap_month", "evap_year", "evap_runtime_day", "evap_energy_day"):
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
-        elif key.startswith(("heat_", "electric_", "cost_")) and unit != "W":
+        elif key.startswith("cost_"):
+            self._attr_state_class = SensorStateClass.TOTAL
+        elif key.startswith(("heat_", "electric_")) and unit != "W":
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         elif key not in ("meter", "reliability", "evap_mat"):
             self._attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def last_reset(self):
+        if not self.key.startswith("cost_"):
+            return None
+        period = self.key.split("_")[-1]
+        stamp = self.monitor.ledger.db[period]["key"]
+        fmt = {"day": "%Y-%m-%d", "month": "%Y-%m", "year": "%Y"}[period]
+        return datetime.strptime(stamp, fmt).replace(tzinfo=ZONE)
 
     @property
     def available(self):

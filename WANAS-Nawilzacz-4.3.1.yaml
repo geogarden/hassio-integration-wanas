@@ -1,0 +1,189 @@
+title: Nawilżacz
+path: wanas-nawilzacz
+icon: mdi:water-outline
+type: sections
+theme: Selfa Granat
+max_columns: 3
+sections:
+- type: grid
+  cards:
+  - type: custom:mushroom-title-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    title: WANAS 430 XF
+    subtitle: COMBO · nawiew przed i za matą
+  - type: custom:wanas-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    hide_title: true
+    show_diagram: false
+    show_modules: false
+    show_now: false
+    show_timed: false
+    show_clock: false
+    initial_tab: evap
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Temperatura · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 1
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: false
+      labels: true
+      legend: true
+      state: false
+      points: false
+    entities:
+    - entity: sensor.wanas_rekuperator_temperatura_nawiewu
+      name: Przed · R6
+      color: '#ffb454'
+    - entity: sensor.wanas_rekuperator_temperatura_dodatkowa
+      name: Za · R29
+      color: '#52ddcc'
+- type: grid
+  cards:
+  - type: custom:mushroom-title-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    title: Chłodzenie i temperatura
+    subtitle: Zmiany w ciągu 6 godzin
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Moc chłodzenia · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 1
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: true
+      labels: true
+      legend: false
+      state: true
+      points: false
+    entities:
+    - entity: sensor.wanas_evap_power
+      name: Chłodzenie
+      color: '#59caff'
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Tempo odparowania · l/h · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 3
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: true
+      labels: true
+      legend: false
+      state: true
+      points: false
+    entities:
+    - entity: sensor.wanas_evap_rate
+      name: Woda
+      color: '#52ddcc'
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Różnica temperatur · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 1
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: true
+      labels: true
+      legend: false
+      state: true
+      points: false
+    entities:
+    - entity: sensor.wanas_temperature_gap
+      name: Przed − za
+      color: '#ffb454'
+- type: grid
+  cards:
+  - type: custom:mushroom-title-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    title: Wilgotność i pobór prądu
+    subtitle: Pomieszczenia · Smart Rail
+  - type: custom:wanas-humidity
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+  - type: custom:mini-graph-card
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    name: Pobór centrali · 6 h
+    hours_to_show: 6
+    points_per_hour: 12
+    decimals: 1
+    smoothing: false
+    height: 130
+    line_width: 3
+    show:
+      fill: true
+      labels: true
+      legend: false
+      state: true
+      points: false
+    entities:
+    - entity: sensor.wanas_electric_w
+      name: Smart Rail
+      color: '#ffb454'
+  - type: statistics-graph
+    grid_options:
+      columns: 12
+      rows: auto
+    card_mod:
+      style: 'ha-card {background:linear-gradient(125deg,#1d374888,#101928ee);border:1px solid #ffb45455;border-radius:17px;--primary-text-color:#f1f6fc;--secondary-text-color:#b4c6d9;}'
+    title: Odparowanie · 14 dni
+    period: day
+    days_to_show: 14
+    chart_type: bar
+    stat_types:
+    - change
+    entities:
+    - entity: sensor.wanas_evap_year
+      name: Szacunek w litrach
