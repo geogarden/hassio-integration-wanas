@@ -55,3 +55,28 @@ def test_pad_demand_and_valve_estimates():
     assert m.details["mode"] == "unknown"
     sample(480, on=False)
     assert m.details["mode"] == "disabled"
+
+
+def test_stability_hysteresis_and_demand_loss():
+    m = Evaporation({})
+    for t in range(0, 901, 60):
+        v = m.add(t, True, 4, 120)
+    assert v["evap_mat"] == "stable"
+    assert m.add(960, True, 4.4, 136)["evap_mat"] == "stable"
+    assert m.add(1020, True, 5, 150)["evap_mat"] == "stable"
+    assert m.add(1080, True, 4, 120)["evap_mat"] == "stable"
+    assert m.add(1140, True, 5, 150)["evap_mat"] == "stable"
+    assert m.add(1200, True, 5, 150)["evap_mat"] == "stable"
+    assert m.add(1260, True, 5, 150)["evap_mat"] == "wetting"
+    assert m.add(1320, False, 4, 120)["evap_mat"] == "drying"
+
+
+def test_demand_coverage_skips_both_edges_of_outage():
+    m = Evaporation({})
+    p = dict(enabled=True, room=47, bath=70, bath_count=0, opened=45, closed=300, heater=False)
+    t = datetime(2026, 12, 30, tzinfo=ZONE).timestamp()
+    for i, status in enumerate([True, True, None, True, True]):
+        m.add(t + 60 * i, status, 4, 120, p, (46,))
+    assert m.details["demand_coverage_seconds_today"] == 120
+    assert m.details["demand_unobserved_seconds_today"] == 120
+    assert m.details["thermal_unobserved_seconds_today"] == 120

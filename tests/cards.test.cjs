@@ -207,3 +207,23 @@ test('24 hour humidity graph follows the selected device and renamed room sensor
  assert.equal(card.graph.config.entities.length,3);
  assert.equal(card.graph.config.entities[0].entity,'sensor.renamed_room_humidity');
 });
+
+test('COMBO humidity thresholds and drying timers',()=>{
+ const {card,hass,root}=setup({initial_tab:'evap',show_diagram:false});
+ hass.entities={...hass.entities};
+ for(const [key,state] of [['mat','drying'],['off_minutes','12'],['dry_minutes','12']]){
+  const id='sensor.pad_'+key;
+  hass.entities[id]={entity_id:id,translation_key:'monitor_evap_'+key,platform:'wanas_community',device_id:'wanas-device'};
+  hass.states[id]={state,attributes:{unit_of_measurement:'min'}};
+ }
+ hass.states['sensor.pad_mat'].attributes={mode:'standby',settings:{bath_count:2,room:47,bath:70,opened:45,closed:300},rh:[47,41.5,42.9],demand_coverage_seconds_today:180,demand_unobserved_seconds_today:120};
+ card.hass=hass;
+ assert.equal(root.querySelectorAll('#padRH .track').length,3);
+ assert.match(root.getElementById('padRH').textContent,/41,5%/);
+ assert.ok(root.querySelector('.mediaPad.drying'));
+ assert.equal(root.getElementById('evap-off_minutes').parentElement.hidden,true);
+ assert.match(root.getElementById('coverage').textContent,/00:02:00/);
+ hass.states['sensor.pad_off_minutes'].state='15';
+ card.hass=hass;
+ assert.equal(root.getElementById('evap-off_minutes').parentElement.hidden,false);
+});

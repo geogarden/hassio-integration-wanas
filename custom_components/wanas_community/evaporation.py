@@ -1,8 +1,9 @@
 """Read-only COMBO estimates. No evidence of evaporation from temperature alone."""
 from collections import deque
+from datetime import datetime
 from math import isfinite
 
-from .accounting import Ledger
+from .accounting import ZONE, Ledger
 from .recovery import AIR_HEAT_CAPACITY
 
 UNITS = {"evap_demand_day": "h", "evap_valve_day": "h", "evap_dry_minutes": "min", "evap_power": "W", "evap_rate": "L/h", "evap_day": "L",
@@ -21,6 +22,7 @@ class Evaporation:
         self.timing.db = saved.setdefault("pad_timing_v1", {})
         self.drying_since = None
         self.history = deque()
+        self.reference = self.deviation_since = None
         self.previous = self.off_at = self.last = None
         self.wet = False
         self.details = {}
@@ -65,6 +67,8 @@ class Evaporation:
         power = None
         valid = (on is not None and gap is not None and isfinite(gap)
                  and flow is not None and isfinite(flow) and flow > 0 and gap >= -0.3)
+        if not valid or not on or not self.history or gap <= 0.3:
+            self.reference = self.deviation_since = None
         if valid:
             hist = self.history
             hist.append((now, gap, flow))
@@ -81,10 +85,21 @@ class Evaporation:
             elif on or self.wet:
                 self.wet = True
                 power = AIR_HEAT_CAPACITY * flow * gap
-                stable = (full and min(x[1] for x in hist) > 0.3
-                          and max(x[1] for x in hist)-min(x[1] for x in hist) <= 0.3
-                          and max(x[2] for x in hist) <= 1.1 * min(x[2] for x in hist))
-                result["evap_mat"] = ("stable" if stable else "wetting") if on else "drying"
+                if on and self.reference is None and full:
+                    gaps = [x[1] for x in hist]
+                    flows = [x[2] for x in hist]
+                    if (min(gaps) > 0.3 and round(max(gaps) - min(gaps), 6) <= 0.3
+                            and max(flows) <= 1.1 * min(flows)):
+                        self.reference = sum(gaps) / len(hist), sum(flows) / len(hist)
+                if self.reference is not None:
+                    ref_gap, ref_flow = self.reference
+                    if abs(gap - ref_gap) <= 0.500001 and abs(flow - ref_flow) <= 0.15 * ref_flow:
+                        self.deviation_since = None
+                    elif self.deviation_since is None:
+                        self.deviation_since = now
+                    elif now - self.deviation_since >= 120:
+                        self.reference = self.deviation_since = None
+                result["evap_mat"] = ("stable" if self.reference else "wetting") if on else "drying"
         else:
             self.history.clear()
         if power is not None:
@@ -106,6 +121,11 @@ class Evaporation:
             self.details.update(mode=mode, settings=opts, rh=list(rh),
                                 heater_possible=bool(on and opts["heater"] and before is not None
                                                      and before < opts["threshold"]))
+            midnight = datetime.fromtimestamp(now, ZONE).replace(hour=0, minute=0, second=0, microsecond=0)
+            elapsed = now - midnight.timestamp()
+            self.details.update(demand_coverage_seconds_today=round(timing["heat_s"]),
+                                demand_unobserved_seconds_today=round(max(0, elapsed - timing["heat_s"])),
+                                thermal_unobserved_seconds_today=round(max(0, elapsed - day["heat_s"])))
             if timing["heat_s"]:
                 result.update(evap_demand_day=round(timing["heat"], 5),
                               evap_valve_day=round(timing["electric"], 5))

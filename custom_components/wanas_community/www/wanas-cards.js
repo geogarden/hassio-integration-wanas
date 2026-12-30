@@ -14,7 +14,7 @@
  * restart the airflow animation each time.
  */
 
-const VERSION = "4.4.0";
+const VERSION = "4.4.1";
 // Escapes a value for an innerHTML template: config strings, entity states and error text
 // must never be read as markup.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -319,7 +319,7 @@ class WanasCard extends HTMLElement {
       ["power","Chłodzenie","Cooling"], ["rate","Odparowanie","Evaporation"],
       ["day","Odparowało dziś","Water today"], ["energy_day","Chłodzenie dziś","Cooling today"],
       ["month","Odparowało w miesiącu","Water this month"], ["year","Odparowało w roku","Water this year"],
-      ["demand_day","Potrzeba dziś ≈","Demand today ≈"], ["valve_day","Zawór dziś ≈","Valve today ≈"],
+      ["demand_day","Zapotrzebowanie dziś ≈","Demand today ≈"], ["valve_day","Otwarcie zaworu dziś ≈","Valve today ≈"],
       ["dry_minutes","Wysychanie ≈","Drying ≈"], ["runtime_day","Funkcja ON dziś","Enabled today"], ["off_minutes","Od zatrzymania","Since stop"]
     ];
     const hasFunctions = o("show_modules") || o("show_timed");
@@ -343,6 +343,13 @@ class WanasCard extends HTMLElement {
       #evapTemps span:last-child {color:#54dcca}
       .mediaPad {height:72px;position:relative;background:repeating-linear-gradient(115deg,#41c6ba33 0 3px,transparent 3px 7px),repeating-linear-gradient(65deg,#41c6ba26 0 3px,transparent 3px 7px);border:1px solid #50bdbb99;border-radius:10px;overflow:hidden}
       .mediaPad i {display:none;position:absolute;top:8px;left:45%;background:#61d9ff;width:7px;height:7px;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+      #padRH .line {display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+      #padRH .track {height:5px;border-radius:4px;margin:3px 0 9px;background:linear-gradient(to right,var(--rh) var(--level),#899bad30 var(--level));position:relative}
+      #padRH .track:after {content:"";position:absolute;left:var(--target);top:-3px;height:11px;width:2px;background:var(--primary-text-color);border-radius:1px}
+      .mediaPad.drying i {display:block;opacity:var(--fade);transition:opacity 3s}
+      .mediaPad.drying i:first-child {top:36px}
+      .mediaPad.drying i:last-child {top:48px}
+      @media(prefers-reduced-motion:reduce){.mediaPad.drying i {transition:none}}
       .mediaPad.running i {display:block;animation:drip 1.9s linear infinite}
       .mediaPad i:first-child {left:16%;animation-delay:-.65s}
       .mediaPad i:last-child {left:74%;animation-delay:-1.3s}
@@ -447,7 +454,7 @@ class WanasCard extends HTMLElement {
           <span>${pl?"Za":"After"}<b id="padAfter"></b></span>
         </div>
         <div class="ro">${display.map(([key,pol,en])=>`<button type="button" class="r" data-k="monitor_evap_${key}"><span class="k">${pl?pol:en}</span><span class="v" id="evap-${key}">—</span></button>`).join("")}</div>
-        <div id="projection"></div>
+        <div id="projection"></div><p id="coverage" hidden></p>
         <p>${pl ? "Woda i chłodzenie są szacowane na podstawie przepływu i różnicy temperatur. Liczniki obejmują tylko czas pomiarów." : "Water and cooling estimates use airflow and temperature drop. Totals cover measured intervals only."}</p>
       </div>` : ""}
       ${hasFunctions ? `<div id="panel-functions" role="tabpanel" aria-labelledby="tab-functions" hidden>
@@ -557,12 +564,27 @@ class WanasCard extends HTMLElement {
         {disabled:"Disabled",standby:"Standby",blocked:"Bathroom lockout",demand:"Demand",unknown:"Missing data"};
       $("padRH").textContent = "";
       if (valid && p) {
-        const rh = i => a.rh?.[i]>0 && a.rh[i]<=100 ? a.rh[i]+"%" : "—";
-        const bath = Array.from({length:p.bath_count},(_,i)=>rh(i+1)).join(" · ");
-        $("padRH").textContent = (pl?"Pokój ":"Room ")+rh(0)+" / "+p.room+"%"+
-          (bath ? "\n"+(pl?"Łazienki ":"Bathrooms ")+bath+" / "+p.bath+"%" : "")+
-          "\n"+(pl?"Cykl zaworu ":"Valve cycle ")+p.opened+" s / "+p.closed+" s"+
-          (a.heater_possible ? "\n"+(pl?"Możliwe dogrzewanie":"Heating possible") : "");
+        const names = pl ? ["Pokój","Łazienka 1","Łazienka 2"] : ["Room","Bathroom 1","Bathroom 2"];
+        const rhBox = $("padRH");
+        for (let i=0;i<=Math.min(2,p.bath_count);i++) {
+          const value = Number(a.rh?.[i]), target = Number(i ? p.bath : p.room);
+          const ok = value>0 && value<=100;
+          const line=document.createElement("div"), reading=document.createElement("b"), bar=document.createElement("div");
+          line.className="line";
+          line.textContent=names[i];
+          reading.textContent=(ok ? value.toLocaleString(pl?"pl-PL":"en-US",{maximumFractionDigits:1})+"%" : "—")+" / "+target+"%";
+          line.appendChild(reading);
+          bar.className="track";
+          bar.style.setProperty("--level",(ok?value:0)+"%");
+          bar.style.setProperty("--target",target+"%");
+          bar.style.setProperty("--rh",i && value>target ? "#ff8669" : ["#54dcca","#ffb454","#61b7ff"][i]);
+          rhBox.appendChild(line);
+          rhBox.appendChild(bar);
+        }
+        const cycle=document.createElement("small");
+        cycle.textContent=(pl?"Cykl zaworu ":"Valve cycle ")+p.opened+" s / "+p.closed+" s"+
+          (a.heater_possible ? (pl?" · Możliwe dogrzewanie":" · Heating possible") : "");
+        rhBox.appendChild(cycle);
         $("evapStatus").textContent = modes[a.mode] + (mat.state==="drying" ? " · "+labels.drying : "");
       }
       $("padGraphic").classList.toggle("running",!!running);
@@ -574,19 +596,28 @@ class WanasCard extends HTMLElement {
       const rate = s("monitor_evap_rate");
       $("projection").textContent = rate == null ? "" :
         (pl?"Przy stałym tempie · ":"At a constant rate · ")+water(rate*24)+" / 24 h";
-      const off = s("monitor_evap_off_minutes");
+      const off = s("monitor_evap_off_minutes"), dry = s("monitor_evap_dry_minutes");
+      const showOff = !running && off != null && off !== dry;
+      $("padGraphic").classList.toggle("drying",!!valid && mat.state==="drying");
+      $("padGraphic").style.setProperty("--fade",String(Math.max(.12,1-(dry??0)/90)));
+      const duration = sec => [Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,"0")).join(":");
+      $("coverage").hidden = !valid || !Number.isFinite(a.demand_coverage_seconds_today);
+      if (!$("coverage").hidden) $("coverage").textContent =
+        (pl?"Zapotrzebowanie · czas obserwacji ":"Demand · observed ")+duration(a.demand_coverage_seconds_today)+
+        (pl?" · bez danych od północy ":" · unobserved since midnight ")+duration(a.demand_unobserved_seconds_today);
+
       for (const tile of root.querySelectorAll("#panel-evap .ro button")) {
         const key = tile.dataset.k, value = s(key);
         const unit = h.states[this._id("sensor",key)]?.attributes?.unit_of_measurement || "";
-        tile.hidden = (key === "monitor_evap_off_minutes" && (running || off == null)) ||
+        tile.hidden = (key === "monitor_evap_off_minutes" && !showOff) ||
           (key === "monitor_evap_dry_minutes" && value == null) ||
           (["monitor_evap_demand_day","monitor_evap_valve_day"].includes(key) && !p);
-        tile.classList.toggle("full",key === "monitor_evap_runtime_day" && (running || off == null));
+        tile.classList.toggle("full",(key === "monitor_evap_runtime_day" && dry == null && !showOff) || (key === "monitor_evap_off_minutes" && dry != null && showOff));
         let label = "—";
         if (value != null) {
           if (["monitor_evap_runtime_day","monitor_evap_demand_day","monitor_evap_valve_day"].includes(key)) {
             const sec = Math.round(value*3600);
-            label = [Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,"0")).join(":");
+            label = duration(sec);
           } else if (key === "monitor_evap_rate") label = fmt(value*1000,0)+" ml/h";
           else if (unit === "L") label = water(value);
           else label = fmt(value,unit==="kWh"?3:0)+" "+unit;
