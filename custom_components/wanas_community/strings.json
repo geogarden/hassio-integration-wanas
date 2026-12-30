@@ -388,7 +388,7 @@
         "name": "Cooling energy today (estimate)"
       },
       "monitor_evap_runtime_day": {
-        "name": "Humidifier runtime today"
+        "name": "Humidifier enabled today"
       },
       "monitor_evap_mat": {
         "name": "Pad condition (estimate)",
@@ -402,6 +402,15 @@
       },
       "monitor_evap_off_minutes": {
         "name": "Time since humidifier stopped"
+      },
+      "monitor_evap_demand_day": {
+        "name": "Demand today (estimate)"
+      },
+      "monitor_evap_valve_day": {
+        "name": "Valve open today (estimate)"
+      },
+      "monitor_evap_dry_minutes": {
+        "name": "Pad drying (estimate)"
       }
     },
     "binary_sensor": {
@@ -584,6 +593,23 @@
           "peak_price": "G12w peak (PLN/kWh)",
           "low_price": "G12w off-peak (PLN/kWh)",
           "combo_supply": "COMBO – EXTRA TEMP on supply after humidifier"
+        },
+        "sections": {
+          "pad": {
+            "name": "COMBO – evaporative humidifier (estimates only)",
+            "data": {
+              "enabled": "Enable estimates after checking settings",
+              "room": "Room (%)",
+              "bath": "Bathroom (%)",
+              "bath_count": "Bathroom sensors (starting at 1)",
+              "opened": "Open (s)",
+              "closed": "Pause (s)",
+              "heater": "Humidifier heater enabled",
+              "threshold": "Pre-pad threshold (°C)",
+              "delay": "Heater off time (min)",
+              "flush": "Weekly rinse"
+            }
+          }
         }
       },
       "registers": {

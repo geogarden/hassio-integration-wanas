@@ -518,7 +518,11 @@ class Monitor:
                       and humid in (0, 1) else None)
             gap = values.get("temperature_gap") if "power_gap" in values else None
             values.update(self.evap.add(now, active, gap,
-                                        reading(c, "supply_airflow") if gap is not None else None))
+                                        reading(c, "supply_airflow") if gap is not None else None,
+                                        options.get("pad"),
+                                        tuple(reading(c, key) if c.last_update_success else None for key in
+                                              ("room_humidity", "bathroom_1_humidity", "bathroom_2_humidity")),
+                                        base if valid_temperature(base) else None))
         self.details = {"source": options.get("supply_source", "factory"),
                         "humidifier": humid, "pump_monitored": bool(options.get("pump_entity"))}
         status = "blocked"
@@ -532,7 +536,7 @@ class Monitor:
                 status = "insufficient"
             elif not (0 <= r.supply_ratio <= 100 and 0 <= r.extract_ratio <= 100):
                 status = "outside"
-            elif humid == 1:
+            elif humid == 1 and (not options.get("combo_supply") or self.evap.details.get("mode", "demand") == "demand"):
                 status = "humidifying"
             elif abs(r.supply_ratio - r.extract_ratio) > 15:
                 status = "divergent"
@@ -575,9 +579,9 @@ class Metric(CoordinatorEntity, SensorEntity):
             self._attr_device_class = SensorDeviceClass.ENERGY
         elif unit == "PLN":
             self._attr_device_class = SensorDeviceClass.MONETARY
-        if key in ("evap_runtime_day", "evap_off_minutes"):
+        if key in ("evap_runtime_day", "evap_off_minutes", "evap_demand_day", "evap_valve_day", "evap_dry_minutes"):
             self._attr_device_class = SensorDeviceClass.DURATION
-        if key in ("evap_day", "evap_month", "evap_year", "evap_runtime_day", "evap_energy_day"):
+        if key in ("evap_day", "evap_month", "evap_year", "evap_runtime_day", "evap_energy_day", "evap_demand_day", "evap_valve_day"):
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         elif key.startswith("cost_"):
             self._attr_state_class = SensorStateClass.TOTAL

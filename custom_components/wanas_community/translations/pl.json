@@ -388,7 +388,7 @@
         "name": "Energia chłodzenia dzisiaj (szacunek)"
       },
       "monitor_evap_runtime_day": {
-        "name": "Czas pracy nawilżacza dzisiaj"
+        "name": "Czas włączenia funkcji nawilżacza dziś"
       },
       "monitor_evap_mat": {
         "name": "Stan maty (szacunek)",
@@ -402,6 +402,15 @@
       },
       "monitor_evap_off_minutes": {
         "name": "Czas od wyłączenia nawilżacza"
+      },
+      "monitor_evap_demand_day": {
+        "name": "Zapotrzebowanie dziś (szacunek)"
+      },
+      "monitor_evap_valve_day": {
+        "name": "Otwarcie zaworu dziś (szacunek)"
+      },
+      "monitor_evap_dry_minutes": {
+        "name": "Wysychanie maty (szacunek)"
       }
     },
     "binary_sensor": {
@@ -584,6 +593,23 @@
           "peak_price": "G12w – strefa droga (PLN/kWh)",
           "low_price": "G12w – strefa tania (PLN/kWh)",
           "combo_supply": "COMBO – EXTRA TEMP na nawiewie za nawilżaczem"
+        },
+        "sections": {
+          "pad": {
+            "name": "COMBO – nawilżacz ewaporacyjny (tylko szacunki)",
+            "data": {
+              "enabled": "Włącz szacunki po sprawdzeniu nastaw",
+              "room": "Pokój (%)",
+              "bath": "Łazienka (%)",
+              "bath_count": "Liczba czujników łazienkowych (od 1)",
+              "opened": "Otwarcie (s)",
+              "closed": "Przerwa (s)",
+              "heater": "Nagrzewnica nawilżacza aktywna",
+              "threshold": "Próg przed matą (°C)",
+              "delay": "Czas wyłączenia nagrzewnicy (min)",
+              "flush": "Płukanie tygodniowe"
+            }
+          }
         }
       },
       "registers": {

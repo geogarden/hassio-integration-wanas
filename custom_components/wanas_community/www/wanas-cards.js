@@ -14,7 +14,7 @@
  * restart the airflow animation each time.
  */
 
-const VERSION = "4.3.1";
+const VERSION = "4.4.0";
 // Escapes a value for an innerHTML template: config strings, entity states and error text
 // must never be read as markup.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -317,9 +317,10 @@ class WanasCard extends HTMLElement {
     const humidTab = !!this._id("sensor", "monitor_evap_mat");
     const display = [
       ["power","Chłodzenie","Cooling"], ["rate","Odparowanie","Evaporation"],
-      ["day","Woda dziś","Water today"], ["energy_day","Chłodzenie dziś","Cooling today"],
-      ["month","Woda w miesiącu","Water this month"], ["year","Woda w roku","Water this year"],
-      ["runtime_day","Praca dziś","Runtime today"], ["off_minutes","Od wyłączenia","Since stop"]
+      ["day","Odparowało dziś","Water today"], ["energy_day","Chłodzenie dziś","Cooling today"],
+      ["month","Odparowało w miesiącu","Water this month"], ["year","Odparowało w roku","Water this year"],
+      ["demand_day","Potrzeba dziś ≈","Demand today ≈"], ["valve_day","Zawór dziś ≈","Valve today ≈"],
+      ["dry_minutes","Wysychanie ≈","Drying ≈"], ["runtime_day","Funkcja ON dziś","Enabled today"], ["off_minutes","Od zatrzymania","Since stop"]
     ];
     const hasFunctions = o("show_modules") || o("show_timed");
     const hasSchedule = o("show_now");
@@ -439,6 +440,7 @@ class WanasCard extends HTMLElement {
           <ha-icon icon="mdi:water-outline"></ha-icon>
           <div><small>${pl ? "Mata · szacunek" : "Pad · estimate"}</small><strong id="evapStatus"></strong></div>
         </div>
+        <div id="padRH" style="white-space:pre-line;font-size:13px;line-height:1.7;margin-top:10px"></div>
         <div id="evapTemps">
           <span>${pl?"Przed":"Before"}<b id="padBefore"></b></span>
           <div class="mediaPad" id="padGraphic" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -524,7 +526,7 @@ class WanasCard extends HTMLElement {
   _signature() {
     // Only the card's own entities decide whether anything needs patching.
     const a = this._hass.states[this._id("sensor", "supply_temperature")]?.attributes;
-    return [a?.combo_supply, a?.recovery_source, this._hass.states[this._id("sensor","monitor_evap_mat")]?.attributes?.humidifier_on].join(":") + "|" + Object.values(this._e).map((id) => this._hass.states[id]?.state).join("|") + "|" + Math.floor(Date.now() / 60000);
+    return [a?.combo_supply, a?.recovery_source, JSON.stringify(this._hass.states[this._id("sensor","monitor_evap_mat")]?.attributes)].join(":") + "|" + Object.values(this._e).map((id) => this._hass.states[id]?.state).join("|") + "|" + Math.floor(Date.now() / 60000);
   }
 
   _update() {
@@ -548,8 +550,23 @@ class WanasCard extends HTMLElement {
       $("evapStatus").textContent = labels[mat?.state] || (pl?"Brak pewności":"Uncertain");
       $("padBefore").textContent = fmtTemp(sup);
       $("padAfter").textContent = fmtTemp(extra);
-      const running = mat?.attributes?.humidifier_on === true && !["unknown","unavailable"].includes(mat.state);
-      $("padGraphic").classList.toggle("running",running);
+      const a = mat?.attributes || {}, p = a.settings;
+      const valid = mat && !["unknown","unavailable"].includes(mat.state);
+      const running = valid && (p ? a.mode === "demand" : a.humidifier_on === true);
+      const modes = pl ? {disabled:"Wyłączony",standby:"Gotowość",blocked:"Blokada łazienki",demand:"Zapotrzebowanie",unknown:"Brak danych"} :
+        {disabled:"Disabled",standby:"Standby",blocked:"Bathroom lockout",demand:"Demand",unknown:"Missing data"};
+      $("padRH").textContent = "";
+      if (valid && p) {
+        const rh = i => a.rh?.[i]>0 && a.rh[i]<=100 ? a.rh[i]+"%" : "—";
+        const bath = Array.from({length:p.bath_count},(_,i)=>rh(i+1)).join(" · ");
+        $("padRH").textContent = (pl?"Pokój ":"Room ")+rh(0)+" / "+p.room+"%"+
+          (bath ? "\n"+(pl?"Łazienki ":"Bathrooms ")+bath+" / "+p.bath+"%" : "")+
+          "\n"+(pl?"Cykl zaworu ":"Valve cycle ")+p.opened+" s / "+p.closed+" s"+
+          (a.heater_possible ? "\n"+(pl?"Możliwe dogrzewanie":"Heating possible") : "");
+        $("evapStatus").textContent = modes[a.mode] + (mat.state==="drying" ? " · "+labels.drying : "");
+      }
+      $("padGraphic").classList.toggle("running",!!running);
+      if (valid && p && a.mode==="demand" && mat.state==="stable") $("evapStatus").textContent = labels.stable;
       const tint = {dry:"#a7bacc",wetting:"#59caff",stable:"#4cdaba",drying:"#ffb454"};
       $("panel-evap").style.setProperty("--pad-color",tint[mat?.state] || "#a7bacc");
       const fmt = (v,n) => v.toLocaleString(pl?"pl-PL":"en-US",{maximumFractionDigits:n});
@@ -561,11 +578,13 @@ class WanasCard extends HTMLElement {
       for (const tile of root.querySelectorAll("#panel-evap .ro button")) {
         const key = tile.dataset.k, value = s(key);
         const unit = h.states[this._id("sensor",key)]?.attributes?.unit_of_measurement || "";
-        tile.hidden = key === "monitor_evap_off_minutes" && (running || off == null);
+        tile.hidden = (key === "monitor_evap_off_minutes" && (running || off == null)) ||
+          (key === "monitor_evap_dry_minutes" && value == null) ||
+          (["monitor_evap_demand_day","monitor_evap_valve_day"].includes(key) && !p);
         tile.classList.toggle("full",key === "monitor_evap_runtime_day" && (running || off == null));
         let label = "—";
         if (value != null) {
-          if (key === "monitor_evap_runtime_day") {
+          if (["monitor_evap_runtime_day","monitor_evap_demand_day","monitor_evap_valve_day"].includes(key)) {
             const sec = Math.round(value*3600);
             label = [Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,"0")).join(":");
           } else if (key === "monitor_evap_rate") label = fmt(value*1000,0)+" ml/h";

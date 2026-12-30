@@ -5,7 +5,7 @@ from math import isfinite
 from .accounting import Ledger
 from .recovery import AIR_HEAT_CAPACITY
 
-UNITS = {"evap_power": "W", "evap_rate": "L/h", "evap_day": "L",
+UNITS = {"evap_demand_day": "h", "evap_valve_day": "h", "evap_dry_minutes": "min", "evap_power": "W", "evap_rate": "L/h", "evap_day": "L",
          "evap_month": "L", "evap_year": "L", "evap_energy_day": "kWh",
          "evap_runtime_day": "h", "evap_mat": None, "evap_off_minutes": "min"}
 STATES = ["dry", "wetting", "stable", "drying", "uncertain"]
@@ -17,13 +17,36 @@ class Evaporation:
     def __init__(self, saved):
         self.ledger = Ledger()
         self.ledger.db = saved.setdefault("evaporation_v1", {})
+        self.timing = Ledger()
+        self.timing.db = saved.setdefault("pad_timing_v1", {})
+        self.drying_since = None
         self.history = deque()
         self.previous = self.off_at = self.last = None
         self.wet = False
         self.details = {}
 
-    def add(self, now, on, gap, flow):
+    def add(self, now, on, gap, flow, settings=None, rh=(), before=None):
+        opts = settings or {}
+        enabled = on
+        mode = "legacy"
+        if opts.get("enabled"):
+            count = opts["bath_count"]
+            samples = rh[:1 + count]
+            mode = "unknown"
+            if on is False:
+                mode = "disabled"
+            elif on and len(samples) == count + 1 and all(v is not None and 0 < v <= 100 for v in samples):
+                if any(v > opts["bath"] for v in samples[1:]):
+                    mode = "blocked"
+                else:
+                    mode = "demand" if samples[0] < opts["room"] else "standby"
+            on = None if mode == "unknown" else mode == "demand"
+            duty = opts["opened"] / (opts["opened"] + opts["closed"])
+            signal = None if on is None else 1000 * int(on)
+            timing = self.timing.add(now, signal, None if signal is None else signal * duty, (0, 0))[0]
+
         if self.last is not None and not 0 < now - self.last <= 600:
+            self.drying_since = None
             self.previous = self.off_at = None
             self.wet = False
             self.history.clear()
@@ -67,7 +90,7 @@ class Evaporation:
         if power is not None:
             result.update(evap_power=round(power, 1), evap_rate=round(power / WH_PER_L, 4))
         # Ledger integrates W to kWh. A 1000 W indicator integrates to hours ON.
-        rows = self.ledger.add(now, power, None if on is None else 1000 * int(on), (0, 0))
+        rows = self.ledger.add(now, power, None if enabled is None else 1000 * int(enabled), (0, 0))
         day = rows[0]
         if day["electric_s"]:
             result["evap_runtime_day"] = round(day["electric"], 4)
@@ -78,5 +101,19 @@ class Evaporation:
                 result["evap_" + key] = round(row["heat"] * 1000 / WH_PER_L, 5)
         self.details = {"estimated": True, "wh_per_l": WH_PER_L,
                         "coverage_hours_today": round(day["heat_s"]/3600, 3),
-                        "humidifier_on": on}
+                        "humidifier_on": enabled}
+        if mode != "legacy":
+            self.details.update(mode=mode, settings=opts, rh=list(rh),
+                                heater_possible=bool(on and opts["heater"] and before is not None
+                                                     and before < opts["threshold"]))
+            if timing["heat_s"]:
+                result.update(evap_demand_day=round(timing["heat"], 5),
+                              evap_valve_day=round(timing["electric"], 5))
+            if result["evap_mat"] == "drying":
+                if self.drying_since is None:
+                    self.drying_since = now
+            else:
+                self.drying_since = None
+            if self.drying_since is not None:
+                result["evap_dry_minutes"] = int((now - self.drying_since) / 60)
         return result

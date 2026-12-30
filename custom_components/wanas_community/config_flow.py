@@ -76,6 +76,16 @@ def _options_schema(current: dict) -> vol.Schema:
                 default=current.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             ): vol.All(int, vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)),
             vol.Required("combo_supply", default=current.get("combo_supply", False)): bool,
+            vol.Optional("pad"): section(vol.Schema({
+                **{vol.Required(key, default=current.get("pad", {}).get(key, default)): bool
+                   for key, default in (("enabled", False), ("heater", True), ("flush", True))},
+                **{vol.Required(key, default=current.get("pad", {}).get(key, default)):
+                   vol.All(vol.Coerce(int), vol.Range(min=lo, max=hi))
+                   for key, default, lo, hi in (
+                       ("room", 47, 40, 100), ("bath", 70, 40, 100), ("bath_count", 2, 0, 2),
+                       ("opened", 45, 5, 120), ("closed", 300, 120, 1800),
+                       ("threshold", 15, 8, 22), ("delay", 5, 5, 30))},
+            }), {"collapsed": True}),
             vol.Required("supply_source", default=current.get("supply_source", "factory")):
                 vol.In({"factory": "WANAS (6)", "extra": "EXTRA TEMP (29)", "external": "Home Assistant"}),
             **{vol.Optional(key, description={"suggested_value": current[key]} if key in current else {}):
